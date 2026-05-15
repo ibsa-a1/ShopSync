@@ -92,7 +92,6 @@ const productSchema = new Schema(
   },
 );
 
-productSchema.index({ slug: 1 });
 productSchema.index({ category: 1 });
 productSchema.index({ tags: 1 });
 productSchema.index(
