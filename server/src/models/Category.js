@@ -22,7 +22,11 @@ const categorySchema = new Schema(
       type: [String],
       default: [],
       set: (keywords) => [
-        ...new Set((keywords || []).map((keyword) => String(keyword).trim().toLowerCase()).filter(Boolean)),
+        ...new Set(
+          (keywords || [])
+            .map((keyword) => String(keyword).trim().toLowerCase())
+            .filter(Boolean),
+        ),
       ],
     },
     icon: {
