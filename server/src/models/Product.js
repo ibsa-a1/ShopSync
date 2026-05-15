@@ -100,8 +100,8 @@ productSchema.index(
 );
 productSchema.index({ created_at: -1 });
 
-productSchema.pre("save", async function (next) {
-  if (!this.isModified("name") && this.slug) return next();
+productSchema.pre("save", async function () {
+  if (!this.isModified("name") && this.slug) return;
 
   const baseSlug =
     this.name
@@ -120,7 +120,6 @@ productSchema.pre("save", async function (next) {
   }
 
   this.slug = slug;
-  next();
 });
 
 productSchema.virtual("priceFormatted").get(function () {
