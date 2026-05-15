@@ -1,22 +1,38 @@
 const express = require("express");
 const cors = require("cors");
 const morgan = require("morgan");
-const routes = require("./src/routes");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 
 const app = express();
 
 // Middleware
-app.use(cors());
+app.use(helmet());
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
+  }),
+);
 app.use(morgan("dev"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// Routes
-app.use("/api", routes);
+app.use(
+  "/api",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+    standardHeaders: true,
+    legacyHeaders: false,
+  }),
+);
 
 // Health check
 app.get("/", (req, res) => {
   res.json({ message: "ShopSync API is running" });
+});
+
+app.get("/api/health", (req, res) => {
+  res.json({ success: true, message: "ShopSync API is running" });
 });
 
 // 404 handler

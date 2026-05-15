@@ -18,12 +18,21 @@ const { Telegraf } = require("telegraf");
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
 
-if (!BOT_TOKEN) {
-  throw new Error(
-    "[telegram] BOT_TOKEN is not set in environment variables. Check your .env file.",
+function isTelegramConfigured() {
+  return Boolean(
+    BOT_TOKEN &&
+      !BOT_TOKEN.includes("ABCDefgh") &&
+      !BOT_TOKEN.includes("your_") &&
+      BOT_TOKEN.includes(":"),
   );
 }
 
-const bot = new Telegraf(BOT_TOKEN);
+const bot = isTelegramConfigured() ? new Telegraf(BOT_TOKEN) : null;
+
+if (!bot) {
+  console.warn(
+    "[telegram] BOT_TOKEN is not configured. Telegram bot features are disabled for now.",
+  );
+}
 
 module.exports = bot;

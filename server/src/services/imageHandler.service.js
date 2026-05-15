@@ -74,6 +74,10 @@ const CLOUDINARY_FOLDER = "shopsync/products";
  * }
  */
 async function handleImage(fileId, productName) {
+  if (!bot) {
+    return _failure("Telegram bot is not configured. Set BOT_TOKEN before processing images.");
+  }
+
   // ── Step 1: Get download URL from Telegram ──────────────────────────────────
   let telegramFilePath;
   try {

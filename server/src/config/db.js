@@ -15,12 +15,6 @@ const mongoose = require("mongoose");
 
 const MONGO_URI = process.env.MONGO_URI;
 
-if (!MONGO_URI) {
-  throw new Error(
-    "[db] MONGO_URI is not set in environment variables. Check your .env file.",
-  );
-}
-
 // Connection options — useNewUrlParser and useUnifiedTopology are defaults
 // in Mongoose 7+, listed here explicitly for clarity.
 const OPTIONS = {
@@ -30,14 +24,37 @@ const OPTIONS = {
 };
 
 async function connectDB() {
+  if (!isMongoConfigured()) {
+    const message =
+      "[db] MONGO_URI is not configured. Skipping MongoDB connection for now.";
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(message);
+    }
+    console.warn(message);
+    return false;
+  }
+
   try {
     await mongoose.connect(MONGO_URI, OPTIONS);
     const host = mongoose.connection.host;
     console.log(`[db] MongoDB connected: ${host}`);
+    return true;
   } catch (err) {
     console.error("[db] MongoDB connection failed:", err.message);
-    process.exit(1); // fatal — the server cannot run without the DB
+    if (process.env.NODE_ENV === "production") {
+      process.exit(1); // fatal in production — the server cannot run without the DB
+    }
+    return false;
   }
+}
+
+function isMongoConfigured() {
+  return Boolean(
+    MONGO_URI &&
+      !MONGO_URI.includes("<user>") &&
+      !MONGO_URI.includes("<pass>") &&
+      !MONGO_URI.includes("your_"),
+  );
 }
 
 // Log disconnections so they're visible in production logs
@@ -66,4 +83,4 @@ process.on("SIGTERM", async () => {
   process.exit(0);
 });
 
-module.exports = { connectDB, closeDB };
+module.exports = { connectDB, closeDB, isMongoConfigured };

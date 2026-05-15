@@ -26,7 +26,7 @@
 // ── Supported currency symbols ────────────────────────────────────────────────
 // Add more here as clients are onboarded. Order matters for the regex —
 // multi-char symbols (ETB) must come before single-char overlaps.
-const CURRENCY_SYMBOLS = ["ETB", "USD", "GBP", "EUR", "$", "£", "€", "€"];
+const CURRENCY_SYMBOLS = ["ETB", "USD", "GBP", "EUR", "$", "£", "€"];
 
 // Escape any regex-special characters in a currency symbol string
 const escapedSymbols = CURRENCY_SYMBOLS.map((s) =>
