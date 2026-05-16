@@ -22,10 +22,13 @@ const jwt = require("jsonwebtoken");
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
 
-if (!JWT_SECRET) {
-  throw new Error(
-    "[generateToken] JWT_SECRET is not set in environment variables.",
-  );
+function getJwtSecret() {
+  if (!process.env.JWT_SECRET) {
+    throw new Error(
+      "[generateToken] JWT_SECRET is not set in environment variables.",
+    );
+  }
+  return process.env.JWT_SECRET;
 }
 
 // ── Token generation ──────────────────────────────────────────────────────────
@@ -44,7 +47,7 @@ function generateToken(user) {
     role: user.role,
   };
 
-  return jwt.sign(payload, JWT_SECRET, {
+  return jwt.sign(payload, getJwtSecret(), {
     expiresIn: JWT_EXPIRES_IN,
     issuer: "shopsync",
   });
@@ -67,7 +70,7 @@ function generateToken(user) {
  * @returns {{ id: string, username: string, role: string, iat: number, exp: number }}
  */
 function verifyToken(token) {
-  return jwt.verify(token, JWT_SECRET, { issuer: "shopsync" });
+  return jwt.verify(token, getJwtSecret(), { issuer: "shopsync" });
 }
 
 /**

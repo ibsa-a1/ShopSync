@@ -29,6 +29,11 @@ function getTriggerTag() {
   return process.env.PRODUCT_TRIGGER_TAG || "#product";
 }
 
+function isAllowedChannel(channelId) {
+  const configuredChannelId = process.env.TELEGRAM_CHANNEL_ID;
+  return !configuredChannelId || String(configuredChannelId) === String(channelId);
+}
+
 // ── handleUpdate — unchanged ──────────────────────────────────────
 async function handleUpdate(req, res) {
   res.status(200).json({ ok: true });
@@ -65,6 +70,11 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
 
   if (!messageId || !channelId) {
     console.warn("[webhook] Ignored malformed Telegram post");
+    return;
+  }
+
+  if (!isAllowedChannel(channelId)) {
+    console.warn(`[webhook] Ignored post from unconfigured channel: ${channelId}`);
     return;
   }
 
@@ -159,16 +169,16 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
   // ── Phase 5: Duplicate detection ─────────────────────────────
   // Runs BEFORE Product.create() so we can set status correctly
   let isDuplicate = false;
-  let duplicateFlagId = null;
   let matchType = null;
   let matchedProduct = null;
+  let duplicateSimilarity = null;
 
   try {
     const dupResult = await checkForDuplicate({ name, imageHash });
     isDuplicate = dupResult.isDuplicate;
-    duplicateFlagId = dupResult.flagId;
     matchType = dupResult.matchType;
     matchedProduct = dupResult.matchedProduct;
+    duplicateSimilarity = dupResult.similarity;
 
     if (isDuplicate) {
       console.warn(
@@ -215,13 +225,16 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
       product_id: product._id,
     });
 
-    // Update the DuplicateFlag with the new product's _id now that it exists
-    if (isDuplicate && duplicateFlagId) {
-      await DuplicateFlag.findByIdAndUpdate(duplicateFlagId, {
+    if (isDuplicate && matchedProduct) {
+      await DuplicateFlag.create({
+        product_a: matchedProduct._id,
         product_b: product._id,
+        similarity: duplicateSimilarity,
+        match_type: matchType,
+        status: "pending",
       }).catch((err) =>
         console.error(
-          "[webhook] Failed to update DuplicateFlag product_b:",
+          "[webhook] Failed to create DuplicateFlag:",
           err.message,
         ),
       );

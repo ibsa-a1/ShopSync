@@ -6,6 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
+    "telegram:webhook:info": "node src/scripts/telegramWebhook.js info",
+    "telegram:webhook:set": "node src/scripts/telegramWebhook.js set",
+    "telegram:webhook:delete": "node src/scripts/telegramWebhook.js delete",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

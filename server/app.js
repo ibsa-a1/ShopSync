@@ -37,6 +37,7 @@ app.use(
 // Must be mounted before the global JSON body parser consumes the raw body,
 // but express.json() above is fine for webhook since we only need parsed JSON.
 app.use("/api/webhook", require("./src/routes/webhook.routes"));
+app.use("/api/categories", require("./src/routes/categories.routes"));
 
 // Health checks
 app.get("/", (req, res) => {

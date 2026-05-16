@@ -39,6 +39,10 @@ function ok(res, data = null, message = "Success", meta = null) {
   return res.status(200).json(body);
 }
 
+function success(res, data = null, status = 200, message = "Success") {
+  return res.status(status).json({ success: true, message, data });
+}
+
 /**
  * created(res, data, message)
  * 201 — resource created successfully
@@ -145,9 +149,18 @@ function serverError(res, message = "Internal server error", err = null) {
   return res.status(500).json(body);
 }
 
+function error(res, message = "Bad request", status = 400, code = null) {
+  return res.status(status).json({
+    success: false,
+    message,
+    code: code || (status >= 500 ? "SERVER_ERROR" : "BAD_REQUEST"),
+  });
+}
+
 // ── Exports ───────────────────────────────────────────────────────────────────
 module.exports = {
   ok,
+  success,
   created,
   noContent,
   paginated,
@@ -157,4 +170,5 @@ module.exports = {
   notFound,
   conflict,
   serverError,
+  error,
 };

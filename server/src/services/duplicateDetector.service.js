@@ -2,7 +2,6 @@
 
 const Fuse = require("fuse.js");
 const Product = require("../models/Product");
-const DuplicateFlag = require("../models/DuplicateFlag");
 const { hammingDistance } = require("../utils/imageHash");
 
 /**
@@ -20,8 +19,8 @@ const { hammingDistance } = require("../utils/imageHash");
  *     Threshold: 10 differing bits out of 64 (images look the same to the eye).
  *     Only runs if both the new product and existing products have image hashes.
  *
- * If either check hits → creates a DuplicateFlag document and returns the flag.
- * If neither hits → returns null (no duplicate found).
+ * If either check hits → returns match details.
+ * The caller creates DuplicateFlag after the incoming Product exists.
  *
  * Called by: webhook.controller.js before Product.create()
  */
@@ -46,7 +45,6 @@ const HAMMING_THRESHOLD = 10; // bits different out of 64
  *   matchedProduct: ProductDoc | null,
  *   matchType:      'name' | 'image' | 'both' | null,
  *   similarity:     number | null,   // 0–1, higher = more similar
- *   flagId:         ObjectId | null, // the created DuplicateFlag _id
  * }
  */
 async function checkForDuplicate({ name, imageHash = null, excludeId = null }) {
@@ -144,26 +142,8 @@ async function checkForDuplicate({ name, imageHash = null, excludeId = null }) {
     similarity = imageMatch.similarity;
   }
 
-  // ── Create DuplicateFlag ──────────────────────────────────────
-  // product_a = the existing product (the "original")
-  // product_b = the new product being processed (set by caller after Product.create())
-  // We create the flag here with product_b = null and the caller fills it in
-  const flag = await DuplicateFlag.create({
-    product_a: matchedProduct._id,
-    product_b: null, // caller fills this after saving the new product
-    similarity,
-    match_type: matchType,
-    status: "pending",
-  }).catch((err) => {
-    console.error(
-      "[duplicateDetector] Failed to create DuplicateFlag:",
-      err.message,
-    );
-    return null;
-  });
-
   console.log(
-    `[duplicateDetector] ⚠ Duplicate detected — type: ${matchType}, similarity: ${similarity}, flagId: ${flag?._id}`,
+    `[duplicateDetector] Duplicate detected — type: ${matchType}, similarity: ${similarity}`,
   );
 
   return {
@@ -171,7 +151,6 @@ async function checkForDuplicate({ name, imageHash = null, excludeId = null }) {
     matchedProduct,
     matchType,
     similarity,
-    flagId: flag?._id || null,
   };
 }
 
@@ -182,7 +161,6 @@ function _noMatch() {
     matchedProduct: null,
     matchType: null,
     similarity: null,
-    flagId: null,
   };
 }
 
