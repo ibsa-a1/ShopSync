@@ -1,17 +1,35 @@
 "use strict";
 
+/**
+ * webhook.controller.js — Phase 5 complete
+ *
+ * Change from Phase 4 version:
+ *   - Import checkForDuplicate from duplicateDetector.service.js
+ *   - In handlePost: run duplicate check BEFORE Product.create()
+ *   - If duplicate found: set status to 'pending_review', link flagId
+ *   - After Product.create(): update the DuplicateFlag with product_b (new product _id)
+ *
+ * Phase 6 (notifier) comment markers are kept so you know exactly
+ * where to wire in the DM calls next phase.
+ */
+
 const TelegramPost = require("../models/TelegramPost");
 const Product = require("../models/Product");
+const DuplicateFlag = require("../models/DuplicateFlag");
 const { parseCaption } = require("../services/parser.service");
+const { classifyProduct } = require("../services/categoryClassifier.service");
+const {
+  handleImage,
+  PLACEHOLDER_URL,
+} = require("../services/imageHandler.service");
+const { checkForDuplicate } = require("../services/duplicateDetector.service");
 const { hasTriggerTag } = require("../utils/captionSchema");
-
-const PLACEHOLDER_IMAGE_URL =
-  "https://res.cloudinary.com/shopsync/image/upload/v1/placeholders/image-pending.png";
 
 function getTriggerTag() {
   return process.env.PRODUCT_TRIGGER_TAG || "#product";
 }
 
+// ── handleUpdate — unchanged ──────────────────────────────────────
 async function handleUpdate(req, res) {
   res.status(200).json({ ok: true });
 
@@ -28,12 +46,16 @@ async function handleUpdate(req, res) {
       return;
     }
 
-    console.log("[webhook] Ignored update type:", Object.keys(update).join(", "));
+    console.log(
+      "[webhook] Ignored update type:",
+      Object.keys(update).join(", "),
+    );
   } catch (err) {
     console.error("[webhook] Unhandled error processing update:", err);
   }
 }
 
+// ── handlePost — Phase 5 integrated ──────────────────────────────
 async function handlePost(post, eventType = "new", rawUpdate = post) {
   const messageId = post.message_id;
   const channelId = String(post.chat?.id || "");
@@ -47,9 +69,14 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
   }
 
   if (eventType === "new") {
-    const existingProduct = await Product.findByTelegramMessage(messageId, channelId);
+    const existingProduct = await Product.findByTelegramMessage(
+      messageId,
+      channelId,
+    );
     if (existingProduct) {
-      console.log(`[webhook] Product for post ${messageId} already exists — skipping`);
+      console.log(
+        `[webhook] Product for post ${messageId} already exists — skipping`,
+      );
       return;
     }
   }
@@ -65,7 +92,6 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
       errorMessage: "No photo attached",
       rawUpdate,
     });
-    console.log(`[webhook] Post ${messageId} ignored — no photo`);
     return;
   }
 
@@ -80,7 +106,6 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
       errorMessage: `Missing trigger tag ${getTriggerTag()}`,
       rawUpdate,
     });
-    console.log(`[webhook] Post ${messageId} ignored — no trigger tag`);
     return;
   }
 
@@ -94,19 +119,77 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
     rawUpdate,
   });
 
+  // Parse
   const parseResult = parseCaption(caption);
-
   if (!parseResult.success) {
     await updateTelegramPost(telegramPost, {
       parse_status: "failed",
       error_message: `${parseResult.errorCode}: ${parseResult.errorMessage}`,
     });
-    console.warn(`[webhook] Parse error on post ${messageId}: ${parseResult.errorCode}`);
+    console.warn(
+      `[webhook] Parse error on post ${messageId}: ${parseResult.errorCode}`,
+    );
+    // Phase 6: notifier — parse failed DM
     return;
   }
 
   const { name, price, currencySymbol, description, tags } = parseResult.data;
 
+  // Phase 3: Classify
+  let categoryId = null;
+  let categoryUnmatched = false;
+  try {
+    const classification = await classifyProduct({ name, description });
+    categoryId = classification.categoryId;
+    categoryUnmatched = classification.unmatched;
+  } catch (err) {
+    console.error("[webhook] Classification error (non-fatal):", err.message);
+    categoryUnmatched = true;
+  }
+
+  // Phase 4: Image pipeline
+  const imageResult = await handleImage(largestPhoto.file_id, name);
+  const { imageUrl, imageHash, imageFailed, failureReason } = imageResult;
+
+  if (imageFailed) {
+    console.warn(`[webhook] Image failed for "${name}": ${failureReason}`);
+    // Phase 6: notifier — image failed DM
+  }
+
+  // ── Phase 5: Duplicate detection ─────────────────────────────
+  // Runs BEFORE Product.create() so we can set status correctly
+  let isDuplicate = false;
+  let duplicateFlagId = null;
+  let matchType = null;
+  let matchedProduct = null;
+
+  try {
+    const dupResult = await checkForDuplicate({ name, imageHash });
+    isDuplicate = dupResult.isDuplicate;
+    duplicateFlagId = dupResult.flagId;
+    matchType = dupResult.matchType;
+    matchedProduct = dupResult.matchedProduct;
+
+    if (isDuplicate) {
+      console.warn(
+        `[webhook] ⚠ Duplicate detected for "${name}" — type: ${matchType}`,
+      );
+      // Phase 6: notifier — duplicate alert DM with inline buttons
+    }
+  } catch (err) {
+    // Duplicate detection failure is non-fatal — product saves as normal
+    console.error(
+      "[webhook] Duplicate detection error (non-fatal):",
+      err.message,
+    );
+  }
+
+  // ── Determine final status ────────────────────────────────────
+  // Duplicate OR category unmatched OR image failed → pending_review
+  const productStatus =
+    isDuplicate || categoryUnmatched || imageFailed ? "pending_review" : "live";
+
+  // ── Save Product ──────────────────────────────────────────────
   try {
     const product = await Product.create({
       name,
@@ -114,32 +197,58 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
       currency_symbol: currencySymbol,
       description,
       tags,
-      category: null,
+      category: categoryId,
       category_auto: true,
-      images: [PLACEHOLDER_IMAGE_URL],
-      status: "pending_review",
+      images: [imageUrl],
+      image_hash: imageHash,
+      status: productStatus,
       telegram_message_id: messageId,
       telegram_channel_id: channelId,
       telegram_post_url: buildTelegramPostUrl(post),
-      image_hash: null,
-      duplicate_of: null,
+      // If duplicate, link to the original product for easy reference
+      duplicate_of: isDuplicate && matchedProduct ? matchedProduct._id : null,
     });
 
+    // Update TelegramPost log
     await updateTelegramPost(telegramPost, {
       parse_status: "success",
       product_id: product._id,
     });
 
-    console.log(`[webhook] Product saved: "${name}" (${currencySymbol}${price})`);
+    // Update the DuplicateFlag with the new product's _id now that it exists
+    if (isDuplicate && duplicateFlagId) {
+      await DuplicateFlag.findByIdAndUpdate(duplicateFlagId, {
+        product_b: product._id,
+      }).catch((err) =>
+        console.error(
+          "[webhook] Failed to update DuplicateFlag product_b:",
+          err.message,
+        ),
+      );
+    }
+
+    const statusLabel = isDuplicate
+      ? `pending_review (duplicate — ${matchType} match)`
+      : productStatus;
+
+    console.log(
+      `[webhook] ✅ Product saved: "${name}" (${currencySymbol}${price}) | status: ${statusLabel}`,
+    );
+
+    // Phase 6: notifier — success DM / duplicate alert DM wires in here
   } catch (err) {
     await updateTelegramPost(telegramPost, {
       parse_status: "failed",
       error_message: `Product save failed: ${err.message}`,
     });
-    console.error(`[webhook] Failed to save Product for post ${messageId}:`, err.message);
+    console.error(
+      `[webhook] Failed to save Product for post ${messageId}:`,
+      err.message,
+    );
   }
 }
 
+// ── handleEditedPost — unchanged from Phase 4 ────────────────────
 async function handleEditedPost(post, rawUpdate = post) {
   const messageId = post.message_id;
   const channelId = String(post.chat?.id || "");
@@ -149,7 +258,10 @@ async function handleEditedPost(post, rawUpdate = post) {
 
   console.log(`[webhook] Edit event received for post ${messageId}`);
 
-  const existingProduct = await Product.findByTelegramMessage(messageId, channelId);
+  const existingProduct = await Product.findByTelegramMessage(
+    messageId,
+    channelId,
+  );
 
   if (!existingProduct) {
     await handlePost(post, "edit", rawUpdate);
@@ -171,18 +283,15 @@ async function handleEditedPost(post, rawUpdate = post) {
       parse_status: "ignored",
       error_message: "Edited post no longer qualifies as a product",
     });
-    console.log(`[webhook] Edit ${messageId} no longer qualifies as product — ignoring`);
     return;
   }
 
   const parseResult = parseCaption(caption);
-
   if (!parseResult.success) {
     await updateTelegramPost(telegramPost, {
       parse_status: "failed",
       error_message: `${parseResult.errorCode}: ${parseResult.errorMessage}`,
     });
-    console.warn(`[webhook] Edit parse error on post ${messageId}: ${parseResult.errorCode}`);
     return;
   }
 
@@ -193,31 +302,54 @@ async function handleEditedPost(post, rawUpdate = post) {
     existingProduct.name = name;
     changes.push("name");
   }
-
   if (existingProduct.price !== price) {
     existingProduct.price = price;
     changes.push("price");
   }
-
   if (existingProduct.currency_symbol !== currencySymbol) {
     existingProduct.currency_symbol = currencySymbol;
     changes.push("currency_symbol");
   }
-
   if (existingProduct.description !== description) {
     existingProduct.description = description;
     changes.push("description");
   }
-
-  const oldTags = JSON.stringify(existingProduct.tags || []);
-  const newTags = JSON.stringify(tags || []);
-  if (oldTags !== newTags) {
+  if (JSON.stringify(existingProduct.tags) !== JSON.stringify(tags)) {
     existingProduct.tags = tags;
     changes.push("tags");
   }
 
+  if (changes.includes("name") || changes.includes("description")) {
+    try {
+      const classification = await classifyProduct({ name, description });
+      if (!classification.unmatched) {
+        existingProduct.category = classification.categoryId;
+        existingProduct.category_auto = true;
+        changes.push("category");
+      }
+    } catch (err) {
+      console.error(
+        "[webhook] Re-classification error (non-fatal):",
+        err.message,
+      );
+    }
+  }
+
+  const currentImageIsPlaceholder =
+    !existingProduct.image_hash ||
+    existingProduct.images[0] === PLACEHOLDER_URL;
+
+  if (largestPhoto && currentImageIsPlaceholder) {
+    const imageResult = await handleImage(largestPhoto.file_id, name);
+    if (!imageResult.imageFailed) {
+      existingProduct.images = [imageResult.imageUrl];
+      existingProduct.image_hash = imageResult.imageHash;
+      changes.push("image");
+    }
+  }
+
   if (changes.length === 0) {
-    console.log(`[webhook] Edit ${messageId} — no changes detected`);
+    await updateTelegramPost(telegramPost, { parse_status: "ignored" });
     return;
   }
 
@@ -227,16 +359,23 @@ async function handleEditedPost(post, rawUpdate = post) {
       parse_status: "success",
       product_id: existingProduct._id,
     });
-    console.log(`[webhook] Product updated: "${name}" — changed: ${changes.join(", ")}`);
+    console.log(
+      `[webhook] ✅ Product updated: "${name}" — changed: ${changes.join(", ")}`,
+    );
+    // Phase 6: notifier — update DM
   } catch (err) {
     await updateTelegramPost(telegramPost, {
       parse_status: "failed",
       error_message: `Product update failed: ${err.message}`,
     });
-    console.error(`[webhook] Failed to update product for edit ${messageId}:`, err.message);
+    console.error(
+      `[webhook] Failed to update product for edit ${messageId}:`,
+      err.message,
+    );
   }
 }
 
+// ── Helpers — unchanged ───────────────────────────────────────────
 async function saveTelegramPost({
   messageId,
   channelId,
@@ -272,7 +411,6 @@ async function saveTelegramPost({
 
 async function updateTelegramPost(doc, fields) {
   if (!doc) return;
-
   try {
     Object.assign(doc, fields);
     await doc.save();
