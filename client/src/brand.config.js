@@ -1,7 +1,7 @@
 const brand = {
   shopName: 'ShopSync Demo',
-  tagline: 'Your products, live in seconds.',
-  logoUrl: '/logo.png',
+  tagline: 'Telegram products, synced into a storefront in seconds.',
+  logoUrl: '',
   accentColor: '#2E86AB',
   currencySymbol: '$',
   contactLink: 'https://t.me/yourusername',

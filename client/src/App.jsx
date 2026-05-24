@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from '@/components/common/Navbar.jsx';
 import Footer from '@/components/common/Footer.jsx';
 import PrivateRoute from '@/components/guards/PrivateRoute.jsx';
@@ -19,22 +19,22 @@ import CategoriesPage from '@/pages/admin/CategoriesPage.jsx';
 import NotFoundPage from '@/pages/NotFoundPage.jsx';
 
 export default function App() {
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <Navbar />
-      <main className="flex-1">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-950">
+      {!isAdminRoute && <Navbar />}
+      <main className={isAdminRoute ? 'flex-1' : 'flex-1'}>
         <Routes>
-          {/* Public storefront */}
           <Route path="/" element={<HomePage />} />
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/:id" element={<ProductDetailPage />} />
           <Route path="/category/:slug" element={<CategoryPage />} />
           <Route path="/cart" element={<CartPage />} />
 
-          {/* Admin auth */}
           <Route path="/admin/login" element={<LoginPage />} />
 
-          {/* Protected admin */}
           <Route element={<PrivateRoute />}>
             <Route path="/admin" element={<DashboardPage />} />
             <Route path="/admin/products" element={<ProductsAdminPage />} />
@@ -43,11 +43,10 @@ export default function App() {
             <Route path="/admin/categories" element={<CategoriesPage />} />
           </Route>
 
-          {/* 404 */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
-      <Footer />
+      {!isAdminRoute && <Footer />}
     </div>
   );
 }
