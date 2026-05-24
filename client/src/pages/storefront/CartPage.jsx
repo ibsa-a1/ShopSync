@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ShoppingBag, Trash2 } from 'lucide-react';
+import { ArrowRight, ShoppingBag, Trash2, Package, Send } from 'lucide-react';
 import { CartContext } from '@/context/cart.context.js';
 import { formatPrice } from '@/utils/formatPrice.js';
 import brand from '@/brand.config.js';
@@ -9,62 +9,64 @@ export default function CartPage() {
   const { items, removeItem, updateQty, total } = useContext(CartContext);
 
   return (
-    <div className="shell-container py-10">
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-        <div>
-          <p className="text-xs font-black uppercase tracking-wide text-accent">Inquiry cart</p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950">Cart</h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
-            Cart state is wired for the storefront. Phase 6 will add cart actions
-            directly from real product cards.
-          </p>
-        </div>
+    <div className="shell-container py-10 animate-fade-in">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-widest text-accent">Inquiry Cart</p>
+        <h1 className="font-display mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+          Your Cart
+        </h1>
+        <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-500">
+          Review your selected items before contacting us to purchase.
+        </p>
       </div>
 
       {items.length === 0 ? (
-        <div className="mt-8 rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent/10 text-accent">
-            <ShoppingBag className="h-7 w-7" />
+        <div className="mt-10 rounded-2xl border border-dashed border-slate-300/60 bg-white p-12 text-center shadow-sm animate-slide-up">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+            <ShoppingBag className="h-8 w-8" />
           </div>
-          <p className="mt-5 text-lg font-black text-slate-950">Your cart is empty</p>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-            Products will be added from the Phase 6 catalog cards. The cart shell is
-            ready for quantity updates and contact-to-buy flow.
+          <h2 className="mt-6 text-xl font-black text-slate-950">Your cart is empty</h2>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-500">
+            Browse our products and add items to your cart. When you&apos;re ready, contact us to complete your purchase.
           </p>
           <Link
             to="/products"
-            className="mt-6 inline-flex items-center gap-2 rounded-md bg-slate-950 px-4 py-2 text-sm font-black text-white transition hover:bg-slate-800"
+            className="group mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-slate-900 to-slate-800 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-slate-900/20 transition-all duration-200 hover:shadow-xl"
           >
             Browse products
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
       ) : (
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_380px]">
           <div className="space-y-3">
             {items.map(({ product, quantity }) => (
               <div
                 key={product._id}
-                className="grid gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-[72px_1fr_auto]"
+                className="grid gap-4 rounded-2xl border border-slate-200/60 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow sm:grid-cols-[80px_1fr_auto]"
               >
-                <div className="h-18 w-18 rounded-md bg-slate-100" />
-                <div>
-                  <p className="font-black text-slate-950">{product.name || 'Untitled Product'}</p>
-                  <p className="mt-1 text-sm font-semibold text-slate-500">{formatPrice(product.price)}</p>
+                <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-gradient-to-br from-slate-100 to-slate-50">
+                  <Package className="h-6 w-6 text-slate-300" />
+                </div>
+                <div className="flex flex-col justify-center">
+                  <p className="font-bold text-slate-950">{product.name || 'Untitled Product'}</p>
+                  <p className="mt-1 text-sm font-semibold text-accent">{formatPrice(product.price)}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center overflow-hidden rounded-md border border-slate-200">
+                  <div className="flex items-center overflow-hidden rounded-xl border border-slate-200">
                     <button
                       type="button"
-                      className="h-9 w-9 text-slate-600 transition hover:bg-slate-50"
+                      className="flex h-10 w-10 items-center justify-center text-slate-600 transition hover:bg-slate-50"
                       onClick={() => updateQty(product._id, quantity - 1)}
                     >
-                      -
+                      −
                     </button>
-                    <span className="w-9 text-center text-sm font-black">{quantity}</span>
+                    <span className="w-10 text-center text-sm font-black text-slate-900">
+                      {quantity}
+                    </span>
                     <button
                       type="button"
-                      className="h-9 w-9 text-slate-600 transition hover:bg-slate-50"
+                      className="flex h-10 w-10 items-center justify-center text-slate-600 transition hover:bg-slate-50"
                       onClick={() => updateQty(product._id, quantity + 1)}
                     >
                       +
@@ -72,7 +74,7 @@ export default function CartPage() {
                   </div>
                   <button
                     type="button"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-md text-red-500 transition hover:bg-red-50"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-red-400 transition-all duration-200 hover:bg-red-50 hover:text-red-600"
                     onClick={() => removeItem(product._id)}
                     aria-label="Remove item"
                   >
@@ -82,20 +84,36 @@ export default function CartPage() {
               </div>
             ))}
           </div>
-          <aside className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="text-lg font-black text-slate-950">Inquiry summary</p>
+
+          {/* Summary sidebar */}
+          <aside className="rounded-2xl border border-slate-200/60 bg-white p-6 shadow-sm lg:sticky lg:top-24 lg:self-start">
+            <h2 className="text-lg font-black text-slate-950">Order Summary</h2>
+            <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-slate-500">Subtotal</span>
+                <span className="font-bold text-slate-700">{formatPrice(total)}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-slate-500">Shipping</span>
+                <span className="font-semibold text-slate-400">TBD</span>
+              </div>
+            </div>
             <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
-              <span className="font-bold text-slate-600">Total</span>
-              <span className="text-xl font-black text-slate-950">{formatPrice(total)}</span>
+              <span className="font-bold text-slate-700">Total</span>
+              <span className="text-2xl font-black text-slate-950">{formatPrice(total)}</span>
             </div>
             <a
               href={brand.contactLink}
               target="_blank"
               rel="noreferrer"
-              className="mt-5 inline-flex w-full justify-center rounded-md bg-accent px-4 py-3 text-sm font-black text-white transition hover:opacity-90"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent to-[#1B6B8A] px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-accent/20 transition-all duration-200 hover:shadow-lg hover:shadow-accent/30"
             >
-              Contact to buy
+              <Send className="h-4 w-4" />
+              Contact to Buy
             </a>
+            <p className="mt-3 text-center text-xs text-slate-400">
+              You&apos;ll be redirected to message us directly
+            </p>
           </aside>
         </div>
       )}
