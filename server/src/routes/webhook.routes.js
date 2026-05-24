@@ -20,6 +20,7 @@
 
 const express = require("express");
 const router = express.Router();
+const { webhookLimiter } = require("../middleware/rateLimiter.middleware");
 const webhookController = require("../controllers/webhook.controller");
 
 // ── Telegram secret header middleware ─────────────────────────────────────────
@@ -47,6 +48,11 @@ function validateTelegramSecret(req, res, next) {
 
 // POST /api/webhook
 // Telegram delivers all channel updates here
-router.post("/", validateTelegramSecret, webhookController.handleUpdate);
+router.post(
+  "/",
+  webhookLimiter,
+  validateTelegramSecret,
+  webhookController.handleUpdate,
+);
 
 module.exports = router;

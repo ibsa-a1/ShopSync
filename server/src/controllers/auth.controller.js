@@ -21,7 +21,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 const User = require("../models/User");
-const generateToken = require("../utils/generateToken");
+const { generateToken } = require("../utils/generateToken");
 const { success, error } = require("../utils/apiResponse");
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -59,7 +59,11 @@ async function login(req, res, next) {
     User.findByIdAndUpdate(user._id, { last_login: new Date() }).exec();
 
     // Sign and return the token
-    const token = generateToken({ id: user._id, role: user.role });
+    const token = generateToken({
+      _id: user._id,
+      email: user.email,
+      role: user.role,
+    });
 
     return success(res, {
       token,
@@ -103,7 +107,11 @@ async function refresh(req, res, next) {
     }
 
     // Issue a fresh token with the same payload
-    const newToken = generateToken({ id: user._id, role: user.role });
+    const newToken = generateToken({
+      _id: user._id,
+      email: user.email,
+      role: user.role,
+    });
 
     return success(res, {
       token: newToken,

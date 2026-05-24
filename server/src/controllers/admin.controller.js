@@ -19,6 +19,7 @@ const Product = require("../models/Product");
 const Category = require("../models/Category");
 const AdminLog = require("../models/AdminLog");
 const DuplicateFlag = require("../models/DuplicateFlag");
+const { applyDuplicateResolution } = require("../services/duplicateResolution.service");
 const { success, error } = require("../utils/apiResponse");
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -52,7 +53,7 @@ async function getStats(req, res, next) {
       DuplicateFlag.countDocuments({ status: "pending" }),
 
       // Products created today
-      Product.countDocuments({ createdAt: { $gte: todayStart } }),
+      Product.countDocuments({ created_at: { $gte: todayStart } }),
 
       // Products in 'Uncategorized' category — admin should fix these
       (async () => {
@@ -97,7 +98,7 @@ async function getLogs(req, res, next) {
     const [logs, total] = await Promise.all([
       AdminLog.find({})
         .populate("product_id", "name price")
-        .sort({ createdAt: -1 })
+        .sort({ created_at: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
@@ -124,13 +125,13 @@ async function getSyncStatus(req, res, next) {
   try {
     // Most recent admin log entry gives us the last time the bot did anything
     const lastLog = await AdminLog.findOne({})
-      .sort({ createdAt: -1 })
-      .select("createdAt action status")
+      .sort({ created_at: -1 })
+      .select("created_at action status")
       .lean();
 
     return success(res, {
       botStatus: "online", // If the server is responding, the bot endpoint is live
-      lastSyncAt: lastLog ? lastLog.createdAt : null,
+      lastSyncAt: lastLog ? lastLog.created_at : null,
       lastAction: lastLog ? lastLog.action : null,
     });
   } catch (err) {
@@ -153,7 +154,7 @@ async function getDuplicates(req, res, next) {
         path: "product_b",
         populate: { path: "category", select: "name slug" },
       })
-      .sort({ createdAt: -1 })
+      .sort({ created_at: -1 })
       .lean();
 
     return success(res, { flags });
@@ -175,56 +176,7 @@ async function resolveFlag(req, res, next) {
     const { id } = req.params;
     const { action } = req.body;
 
-    const validActions = ["merge", "keep_both", "delete"];
-    if (!validActions.includes(action)) {
-      return error(
-        res,
-        `Invalid action. Must be one of: ${validActions.join(", ")}.`,
-        400,
-      );
-    }
-
-    const flag = await DuplicateFlag.findById(id);
-    if (!flag) {
-      return error(res, "Duplicate flag not found.", 404);
-    }
-
-    if (flag.status !== "pending") {
-      return error(res, "This duplicate flag has already been resolved.", 409);
-    }
-
-    // ── Apply the chosen action ──────────────────────────────────────────────
-    if (action === "merge") {
-      // Keep existing (product_a), mark the new one (product_b) inactive
-      await Product.findByIdAndUpdate(flag.product_b, {
-        $set: { status: "inactive", duplicate_of: flag.product_a },
-      });
-      // Ensure the original is live
-      await Product.findByIdAndUpdate(flag.product_a, {
-        $set: { status: "live" },
-      });
-    } else if (action === "keep_both") {
-      // Set both to live — they're not actually duplicates
-      await Promise.all([
-        Product.findByIdAndUpdate(flag.product_a, { $set: { status: "live" } }),
-        Product.findByIdAndUpdate(flag.product_b, { $set: { status: "live" } }),
-      ]);
-    } else if (action === "delete") {
-      // Delete the new one (product_b)
-      await Product.findByIdAndUpdate(flag.product_b, {
-        $set: { status: "inactive", duplicate_of: flag.product_a },
-      });
-    }
-
-    // ── Mark the flag as resolved ───────────────────────────────────────────
-    flag.status =
-      action === "keep_both"
-        ? "kept_both"
-        : action === "merge"
-          ? "merged"
-          : "deleted";
-    flag.resolved_at = new Date();
-    await flag.save();
+    const { flag } = await applyDuplicateResolution(id, action);
 
     return success(res, {
       message: `Duplicate resolved: ${action}.`,
@@ -232,6 +184,9 @@ async function resolveFlag(req, res, next) {
       action,
     });
   } catch (err) {
+    if (err.status) {
+      return error(res, err.message, err.status);
+    }
     next(err);
   }
 }

@@ -23,7 +23,7 @@
 
 "use strict";
 
-const { bot } = require("../config/telegram");
+const bot = require("../config/telegram");
 const brand = require("../config/brand.config");
 
 const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
@@ -46,8 +46,8 @@ async function _send(text) {
 
 // ── Internal helper: send a DM with inline keyboard buttons ──────────────────
 async function _sendWithButtons(text, inlineKeyboard) {
-  if (!ADMIN_CHAT_ID) {
-    console.warn("[Notifier] ADMIN_CHAT_ID is not set — skipping DM.");
+  if (!bot || !ADMIN_CHAT_ID) {
+    console.warn("[Notifier] Bot or ADMIN_CHAT_ID not configured — skipping DM.");
     return;
   }
   try {

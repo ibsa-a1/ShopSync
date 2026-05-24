@@ -90,6 +90,18 @@ async function getProducts(req, res, next) {
       }
     }
 
+    // Tags filter — comma-separated or repeated ?tags=a&tags=b
+    const tagsParam = req.query.tags;
+    if (tagsParam) {
+      const tagList = Array.isArray(tagsParam)
+        ? tagsParam
+        : String(tagsParam).split(",").map((t) => t.trim().toLowerCase());
+      const validTags = tagList.filter(Boolean);
+      if (validTags.length > 0) {
+        filter.tags = { $all: validTags };
+      }
+    }
+
     // Price range
     if (minPrice !== undefined || maxPrice !== undefined) {
       filter.price = {};
@@ -103,7 +115,7 @@ async function getProducts(req, res, next) {
 
     // ── Sort ────────────────────────────────────────────────────────────────
     const sortOptions = {
-      newest: { createdAt: -1 },
+      newest: { created_at: -1 },
       price_asc: { price: 1 },
       price_desc: { price: -1 },
     };
@@ -144,7 +156,7 @@ async function getFeatured(req, res, next) {
   try {
     const products = await Product.find({ status: "live" })
       .populate("category", "name slug icon")
-      .sort({ createdAt: -1 })
+      .sort({ created_at: -1 })
       .limit(8)
       .lean();
 
@@ -195,6 +207,9 @@ async function createProduct(req, res, next) {
       }
     }
 
+    // Unique telegram ids so manual admin products satisfy schema + index
+    const manualMessageId = -Math.floor(Date.now() / 1000);
+
     const product = await Product.create({
       name,
       price,
@@ -203,7 +218,9 @@ async function createProduct(req, res, next) {
       category: category || null,
       images: images || [],
       status: status || "live",
-      category_auto: false, // manually created — not bot-assigned
+      category_auto: false,
+      telegram_message_id: manualMessageId,
+      telegram_channel_id: "admin-manual",
     });
 
     const populated = await product.populate("category", "name slug icon");

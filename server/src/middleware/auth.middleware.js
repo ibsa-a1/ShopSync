@@ -26,4 +26,9 @@ function protect(req, res, next) {
   }
 }
 
-module.exports = { protect };
+// Alias used by products, admin, and auth routes
+const authenticate = protect;
+
+module.exports = protect;
+module.exports.protect = protect;
+module.exports.authenticate = authenticate;

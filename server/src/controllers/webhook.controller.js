@@ -1,20 +1,8 @@
 "use strict";
 
-/**
- * webhook.controller.js — Phase 5 complete
- *
- * Change from Phase 4 version:
- *   - Import checkForDuplicate from duplicateDetector.service.js
- *   - In handlePost: run duplicate check BEFORE Product.create()
- *   - If duplicate found: set status to 'pending_review', link flagId
- *   - After Product.create(): update the DuplicateFlag with product_b (new product _id)
- *
- * Phase 6 (notifier) comment markers are kept so you know exactly
- * where to wire in the DM calls next phase.
- */
-
 const TelegramPost = require("../models/TelegramPost");
 const Product = require("../models/Product");
+const Category = require("../models/Category");
 const DuplicateFlag = require("../models/DuplicateFlag");
 const { parseCaption } = require("../services/parser.service");
 const { classifyProduct } = require("../services/categoryClassifier.service");
@@ -23,7 +11,11 @@ const {
   PLACEHOLDER_URL,
 } = require("../services/imageHandler.service");
 const { checkForDuplicate } = require("../services/duplicateDetector.service");
+const { applyDuplicateResolution } = require("../services/duplicateResolution.service");
 const { hasTriggerTag } = require("../utils/captionSchema");
+const notifier = require("../services/notifier.service");
+const logger = require("../services/logger.service");
+const bot = require("../config/telegram");
 
 function getTriggerTag() {
   return process.env.PRODUCT_TRIGGER_TAG || "#product";
@@ -31,15 +23,21 @@ function getTriggerTag() {
 
 function isAllowedChannel(channelId) {
   const configuredChannelId = process.env.TELEGRAM_CHANNEL_ID;
-  return !configuredChannelId || String(configuredChannelId) === String(channelId);
+  return (
+    !configuredChannelId || String(configuredChannelId) === String(channelId)
+  );
 }
 
-// ── handleUpdate — unchanged ──────────────────────────────────────
 async function handleUpdate(req, res) {
   res.status(200).json({ ok: true });
 
   try {
     const update = req.body || {};
+
+    if (update.callback_query) {
+      await handleCallbackQuery(update.callback_query);
+      return;
+    }
 
     if (update.channel_post) {
       await handlePost(update.channel_post, "new", update);
@@ -48,6 +46,11 @@ async function handleUpdate(req, res) {
 
     if (update.edited_channel_post) {
       await handleEditedPost(update.edited_channel_post, update);
+      return;
+    }
+
+    if (update.deleted_channel_post) {
+      await handleDeletedPost(update.deleted_channel_post);
       return;
     }
 
@@ -60,7 +63,55 @@ async function handleUpdate(req, res) {
   }
 }
 
-// ── handlePost — Phase 5 integrated ──────────────────────────────
+async function handleCallbackQuery(query) {
+  const data = query.data || "";
+  const match = data.match(/^resolve:([a-f\d]{24}):(merge|keep_both|delete)$/i);
+
+  if (!match) {
+    return;
+  }
+
+  const [, flagId, action] = match;
+
+  try {
+    await applyDuplicateResolution(flagId, action);
+    await logger.logDuplicateResolved({ flagId, action });
+
+    if (bot && query.id) {
+      await bot.telegram.answerCallbackQuery(query.id, {
+        text: `Resolved: ${action.replace("_", " ")}`,
+      });
+    }
+  } catch (err) {
+    console.error("[webhook] Callback resolve failed:", err.message);
+    if (bot && query.id) {
+      await bot.telegram
+        .answerCallbackQuery(query.id, { text: err.message, show_alert: true })
+        .catch(() => {});
+    }
+  }
+}
+
+async function handleDeletedPost(post) {
+  const messageId = post.message_id;
+  const channelId = String(post.chat?.id || "");
+
+  if (!messageId || !channelId || !isAllowedChannel(channelId)) {
+    return;
+  }
+
+  const product = await Product.findByTelegramMessage(messageId, channelId);
+  if (!product || product.status === "inactive") {
+    return;
+  }
+
+  product.status = "inactive";
+  await product.save();
+
+  await logger.logProductDeleted({ product });
+  await notifier.notifyProductDeleted(product);
+}
+
 async function handlePost(post, eventType = "new", rawUpdate = post) {
   const messageId = post.message_id;
   const channelId = String(post.chat?.id || "");
@@ -74,7 +125,9 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
   }
 
   if (!isAllowedChannel(channelId)) {
-    console.warn(`[webhook] Ignored post from unconfigured channel: ${channelId}`);
+    console.warn(
+      `[webhook] Ignored post from unconfigured channel: ${channelId}`,
+    );
     return;
   }
 
@@ -129,23 +182,26 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
     rawUpdate,
   });
 
-  // Parse
   const parseResult = parseCaption(caption);
   if (!parseResult.success) {
     await updateTelegramPost(telegramPost, {
       parse_status: "failed",
       error_message: `${parseResult.errorCode}: ${parseResult.errorMessage}`,
     });
-    console.warn(
-      `[webhook] Parse error on post ${messageId}: ${parseResult.errorCode}`,
+    await logger.logParseError({
+      errorCode: parseResult.errorCode,
+      errorMessage: parseResult.errorMessage,
+      caption,
+    });
+    await notifier.notifyParseError(
+      parseResult.errorMessage,
+      caption,
     );
-    // Phase 6: notifier — parse failed DM
     return;
   }
 
   const { name, price, currencySymbol, description, tags } = parseResult.data;
 
-  // Phase 3: Classify
   let categoryId = null;
   let categoryUnmatched = false;
   try {
@@ -157,17 +213,13 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
     categoryUnmatched = true;
   }
 
-  // Phase 4: Image pipeline
   const imageResult = await handleImage(largestPhoto.file_id, name);
   const { imageUrl, imageHash, imageFailed, failureReason } = imageResult;
 
   if (imageFailed) {
     console.warn(`[webhook] Image failed for "${name}": ${failureReason}`);
-    // Phase 6: notifier — image failed DM
   }
 
-  // ── Phase 5: Duplicate detection ─────────────────────────────
-  // Runs BEFORE Product.create() so we can set status correctly
   let isDuplicate = false;
   let matchType = null;
   let matchedProduct = null;
@@ -179,27 +231,16 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
     matchType = dupResult.matchType;
     matchedProduct = dupResult.matchedProduct;
     duplicateSimilarity = dupResult.similarity;
-
-    if (isDuplicate) {
-      console.warn(
-        `[webhook] ⚠ Duplicate detected for "${name}" — type: ${matchType}`,
-      );
-      // Phase 6: notifier — duplicate alert DM with inline buttons
-    }
   } catch (err) {
-    // Duplicate detection failure is non-fatal — product saves as normal
     console.error(
       "[webhook] Duplicate detection error (non-fatal):",
       err.message,
     );
   }
 
-  // ── Determine final status ────────────────────────────────────
-  // Duplicate OR category unmatched OR image failed → pending_review
   const productStatus =
     isDuplicate || categoryUnmatched || imageFailed ? "pending_review" : "live";
 
-  // ── Save Product ──────────────────────────────────────────────
   try {
     const product = await Product.create({
       name,
@@ -215,40 +256,72 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
       telegram_message_id: messageId,
       telegram_channel_id: channelId,
       telegram_post_url: buildTelegramPostUrl(post),
-      // If duplicate, link to the original product for easy reference
       duplicate_of: isDuplicate && matchedProduct ? matchedProduct._id : null,
     });
 
-    // Update TelegramPost log
     await updateTelegramPost(telegramPost, {
       parse_status: "success",
       product_id: product._id,
     });
 
+    const category = categoryId
+      ? await Category.findById(categoryId).lean()
+      : null;
+
+    let duplicateFlag = null;
     if (isDuplicate && matchedProduct) {
-      await DuplicateFlag.create({
+      duplicateFlag = await DuplicateFlag.create({
         product_a: matchedProduct._id,
         product_b: product._id,
         similarity: duplicateSimilarity,
         match_type: matchType,
         status: "pending",
-      }).catch((err) =>
+      }).catch((err) => {
         console.error(
           "[webhook] Failed to create DuplicateFlag:",
           err.message,
-        ),
-      );
+        );
+        return null;
+      });
+
+      if (duplicateFlag) {
+        await logger.logDuplicateFlagged({
+          product,
+          matchType,
+          similarity: duplicateSimilarity,
+        });
+        await notifier.notifyDuplicate(
+          product,
+          matchedProduct,
+          duplicateFlag._id.toString(),
+          duplicateSimilarity,
+          matchType,
+        );
+      }
     }
 
-    const statusLabel = isDuplicate
-      ? `pending_review (duplicate — ${matchType} match)`
-      : productStatus;
+    if (imageFailed) {
+      await logger.logImageFailed({ product, reason: failureReason });
+      await notifier.notifyImageFailed(name);
+    }
+
+    if (categoryUnmatched) {
+      await notifier.notifyUncategorized(product);
+    }
+
+    if (productStatus === "pending_review" && !isDuplicate) {
+      const reason = imageFailed
+        ? "image upload failed"
+        : "category unmatched";
+      await logger.logProductPending({ product, reason });
+    } else if (productStatus === "live") {
+      await logger.logProductAdded({ product });
+      await notifier.notifyProductAdded(product, category);
+    }
 
     console.log(
-      `[webhook] ✅ Product saved: "${name}" (${currencySymbol}${price}) | status: ${statusLabel}`,
+      `[webhook] ✅ Product saved: "${name}" | status: ${productStatus}`,
     );
-
-    // Phase 6: notifier — success DM / duplicate alert DM wires in here
   } catch (err) {
     await updateTelegramPost(telegramPost, {
       parse_status: "failed",
@@ -261,7 +334,6 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
   }
 }
 
-// ── handleEditedPost — unchanged from Phase 4 ────────────────────
 async function handleEditedPost(post, rawUpdate = post) {
   const messageId = post.message_id;
   const channelId = String(post.chat?.id || "");
@@ -305,6 +377,15 @@ async function handleEditedPost(post, rawUpdate = post) {
       parse_status: "failed",
       error_message: `${parseResult.errorCode}: ${parseResult.errorMessage}`,
     });
+    await logger.logParseError({
+      errorCode: parseResult.errorCode,
+      errorMessage: parseResult.errorMessage,
+      caption,
+    });
+    await notifier.notifyParseError(
+      parseResult.errorMessage,
+      caption,
+    );
     return;
   }
 
@@ -372,10 +453,11 @@ async function handleEditedPost(post, rawUpdate = post) {
       parse_status: "success",
       product_id: existingProduct._id,
     });
+    await logger.logProductUpdated({ product: existingProduct, changes });
+    await notifier.notifyProductUpdated(existingProduct, changes);
     console.log(
       `[webhook] ✅ Product updated: "${name}" — changed: ${changes.join(", ")}`,
     );
-    // Phase 6: notifier — update DM
   } catch (err) {
     await updateTelegramPost(telegramPost, {
       parse_status: "failed",
@@ -388,7 +470,6 @@ async function handleEditedPost(post, rawUpdate = post) {
   }
 }
 
-// ── Helpers — unchanged ───────────────────────────────────────────
 async function saveTelegramPost({
   messageId,
   channelId,

@@ -33,10 +33,8 @@ const apiLimiter = rateLimit({
   legacyHeaders: false, // disables X-RateLimit-* legacy headers
   handler: limitHandler,
   skip: (req) => {
-    // Never rate-limit the webhook from Telegram's own IP ranges.
-    // The webhook has its own stricter limiter below — applying both
-    // would let the global 100-req cap be hit by legitimate Telegram traffic.
-    return req.path === "/api/webhook";
+    // Mounted under /api — path is /webhook, not /api/webhook
+    return req.path === "/webhook" || req.path.startsWith("/webhook/");
   },
 });
 

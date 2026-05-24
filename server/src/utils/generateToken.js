@@ -8,7 +8,7 @@
  *   - auth.middleware.js  → verifyToken() on protected routes
  *
  * Token payload carries only what's needed for auth decisions:
- *   { id, username, role }
+ *   { id, email, role }
  *
  * The full user object is never embedded — controllers fetch fresh from DB
  * when they need more user data.
@@ -37,13 +37,14 @@ function getJwtSecret() {
  * generateToken(user)
  * Creates a signed JWT for the given user.
  *
- * @param {{ _id: ObjectId, username: string, role: string }} user
+ * @param {{ _id?: ObjectId, id?: ObjectId|string, email: string, role: string }} user
  * @returns {string} - Signed JWT string
  */
 function generateToken(user) {
+  const id = user._id || user.id;
   const payload = {
-    id: user._id.toString(),
-    username: user.username,
+    id: String(id),
+    email: user.email,
     role: user.role,
   };
 
@@ -67,7 +68,7 @@ function generateToken(user) {
  * Callers (auth.middleware.js) should catch these and return 401.
  *
  * @param {string} token - Raw JWT string (without 'Bearer ' prefix)
- * @returns {{ id: string, username: string, role: string, iat: number, exp: number }}
+ * @returns {{ id: string, email: string, role: string, iat: number, exp: number }}
  */
 function verifyToken(token) {
   return jwt.verify(token, getJwtSecret(), { issuer: "shopsync" });
