@@ -1,21 +1,20 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Compass } from 'lucide-react';
 
 export default function NotFoundPage() {
   return (
-    <div className="shell-container flex min-h-[70vh] flex-col items-center justify-center py-12 text-center">
-      <p className="text-xs font-black uppercase tracking-[0.3em] text-accent">404</p>
-      <h1 className="mt-4 text-4xl font-black tracking-tight text-slate-950">Page not found</h1>
-      <p className="mt-3 max-w-md text-sm leading-6 text-slate-500">
-        This route is not part of the ShopSync frontend plan yet. Head back to
-        the storefront foundation.
+    <div className="shell-container flex min-h-[70vh] flex-col items-center justify-center py-16 text-center">
+      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-light text-accent">
+        <Compass className="h-8 w-8" />
+      </div>
+      <p className="section-eyebrow mt-6">404</p>
+      <h1 className="font-display mt-2 text-4xl font-bold text-ink">Page not found</h1>
+      <p className="mt-3 max-w-md text-sm text-ink-muted">
+        This URL doesn&apos;t match any route in the ShopSync app.
       </p>
-      <Link
-        to="/"
-        className="mt-6 inline-flex items-center gap-2 rounded-md bg-slate-950 px-5 py-2.5 text-sm font-black text-white transition hover:bg-slate-800"
-      >
+      <Link to="/" className="btn-primary mt-8">
         <ArrowLeft className="h-4 w-4" />
-        Go back home
+        Back home
       </Link>
     </div>
   );

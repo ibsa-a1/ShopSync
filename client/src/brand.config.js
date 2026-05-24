@@ -1,10 +1,13 @@
+/**
+ * Client branding — change only this file per deployment.
+ * @see docs/ShopSync_Project_Plan.md §10.3
+ */
 const brand = {
-  shopName: 'ShopSync',
-  tagline: 'Telegram-powered ecommerce, synced in seconds.',
-  logoUrl: '',
+  shopName: 'ShopSync Demo',
+  tagline: 'Your products, live in seconds.',
+  /** Drop client logo at public/logo.png (or change to /logo.svg) */
+  logoUrl: '/logo.png',
   accentColor: '#2E86AB',
-  accentColorLight: '#E8F4F8',
-  accentColorDark: '#1B6B8A',
   currencySymbol: '$',
   contactLink: 'https://t.me/yourusername',
 };

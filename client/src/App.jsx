@@ -2,6 +2,7 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from '@/components/common/Navbar.jsx';
 import Footer from '@/components/common/Footer.jsx';
 import PrivateRoute from '@/components/guards/PrivateRoute.jsx';
+import AdminLayout from '@/components/admin/AdminLayout.jsx';
 
 import HomePage from '@/pages/storefront/HomePage.jsx';
 import ProductsPage from '@/pages/storefront/ProductsPage.jsx';
@@ -20,12 +21,12 @@ import NotFoundPage from '@/pages/NotFoundPage.jsx';
 
 export default function App() {
   const location = useLocation();
-  const isAdminRoute = location.pathname.startsWith('/admin');
+  const isStorefront = !location.pathname.startsWith('/admin');
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-950">
-      {!isAdminRoute && <Navbar />}
-      <main className={isAdminRoute ? 'flex-1' : 'flex-1'}>
+    <div className="flex min-h-screen flex-col">
+      {isStorefront && <Navbar />}
+      <main className="flex-1">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/products" element={<ProductsPage />} />
@@ -36,17 +37,19 @@ export default function App() {
           <Route path="/admin/login" element={<LoginPage />} />
 
           <Route element={<PrivateRoute />}>
-            <Route path="/admin" element={<DashboardPage />} />
-            <Route path="/admin/products" element={<ProductsAdminPage />} />
-            <Route path="/admin/duplicates" element={<DuplicatesPage />} />
-            <Route path="/admin/logs" element={<SyncLogPage />} />
-            <Route path="/admin/categories" element={<CategoriesPage />} />
+            <Route element={<AdminLayout />}>
+              <Route path="/admin" element={<DashboardPage />} />
+              <Route path="/admin/products" element={<ProductsAdminPage />} />
+              <Route path="/admin/duplicates" element={<DuplicatesPage />} />
+              <Route path="/admin/logs" element={<SyncLogPage />} />
+              <Route path="/admin/categories" element={<CategoriesPage />} />
+            </Route>
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
-      {!isAdminRoute && <Footer />}
+      {isStorefront && <Footer />}
     </div>
   );
 }

@@ -106,7 +106,7 @@ export default function CartPage() {
               href={brand.contactLink}
               target="_blank"
               rel="noreferrer"
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent to-[#1B6B8A] px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-accent/20 transition-all duration-200 hover:shadow-lg hover:shadow-accent/30"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent to-accent-dark px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-accent/20 transition-all duration-200 hover:shadow-lg hover:shadow-accent/30"
             >
               <Send className="h-4 w-4" />
               Contact to Buy

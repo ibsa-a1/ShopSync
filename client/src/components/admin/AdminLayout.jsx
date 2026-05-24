@@ -1,8 +1,9 @@
+import { Outlet } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar.jsx';
 import brand from '@/brand.config.js';
 import { Bell } from 'lucide-react';
 
-export default function AdminLayout({ children }) {
+export default function AdminLayout() {
   return (
     <div className="min-h-screen bg-slate-100/80 lg:flex">
       <AdminSidebar />
@@ -17,7 +18,7 @@ export default function AdminLayout({ children }) {
             </div>
             <button
               type="button"
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 text-slate-400 transition hover:bg-slate-50 hover:text-slate-600"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 text-slate-400 transition hover:bg-slate-50 hover:text-slate-600 focus-ring"
               aria-label="Notifications"
             >
               <Bell className="h-4 w-4" />
@@ -25,7 +26,9 @@ export default function AdminLayout({ children }) {
             </button>
           </div>
         </div>
-        <div className="px-4 py-6 lg:px-8">{children}</div>
+        <div className="px-4 py-6 lg:px-8">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

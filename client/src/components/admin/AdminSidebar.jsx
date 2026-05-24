@@ -32,7 +32,7 @@ export default function AdminSidebar() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-800/60 px-4 py-4 lg:px-5">
         <Link to="/" className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-[#1B6B8A] text-white shadow-lg shadow-accent/20">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-dark text-white shadow-lg shadow-accent/20">
             <Store className="h-5 w-5" />
           </span>
           {!collapsed && (

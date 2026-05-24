@@ -1,57 +1,49 @@
 import { Link } from 'react-router-dom';
-import { Send, Heart } from 'lucide-react';
+import { Send } from 'lucide-react';
 import brand from '@/brand.config.js';
 
 export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-slate-200/60 bg-gradient-to-b from-white to-slate-50/80">
-      <div className="shell-container py-12">
-        <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
-          {/* Brand */}
+    <footer className="mt-auto border-t border-border bg-white">
+      <div className="shell-container py-14">
+        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
-            <Link to="/" className="group inline-flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-[#1B6B8A] text-xs font-black text-white shadow-sm">
+            <Link to="/" className="inline-flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent-dark text-xs font-bold text-white">
                 {brand.shopName.slice(0, 2).toUpperCase()}
               </span>
-              <span className="text-base font-black text-slate-950">{brand.shopName}</span>
+              <span className="font-display text-lg font-bold text-ink">{brand.shopName}</span>
             </Link>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-500">
-              {brand.tagline}
-            </p>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-muted">{brand.tagline}</p>
           </div>
 
-          {/* Navigation */}
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
-              Storefront
-            </p>
-            <div className="mt-4 flex flex-col gap-2.5 text-sm font-medium text-slate-600">
-              <Link to="/products" className="transition-colors hover:text-accent">
-                Products
-              </Link>
-              <Link to="/category/all" className="transition-colors hover:text-accent">
-                Categories
-              </Link>
-              <Link to="/cart" className="transition-colors hover:text-accent">
-                Cart
-              </Link>
-            </div>
+            <p className="text-xs font-bold uppercase tracking-widest text-ink-muted">Store</p>
+            <ul className="mt-4 space-y-2.5 text-sm font-medium text-ink-muted">
+              <li>
+                <Link to="/products" className="transition hover:text-accent">
+                  All products
+                </Link>
+              </li>
+              <li>
+                <Link to="/category/all" className="transition hover:text-accent">
+                  Categories
+                </Link>
+              </li>
+              <li>
+                <Link to="/cart" className="transition hover:text-accent">
+                  Cart
+                </Link>
+              </li>
+            </ul>
           </div>
 
-          {/* Contact */}
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
-              Get in touch
-            </p>
+            <p className="text-xs font-bold uppercase tracking-widest text-ink-muted">Contact</p>
             {brand.contactLink && (
-              <a
-                href={brand.contactLink}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-4 inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-slate-900 to-slate-800 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-slate-900/10 transition-all duration-200 hover:shadow-lg hover:shadow-slate-900/20"
-              >
+              <a href={brand.contactLink} target="_blank" rel="noreferrer" className="btn-accent mt-4">
                 <Send className="h-4 w-4" />
                 Message us
               </a>
@@ -59,14 +51,9 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-6 sm:flex-row">
-          <p className="text-xs font-medium text-slate-400">
-            &copy; {year} {brand.shopName}. All rights reserved.
-          </p>
-          <p className="flex items-center gap-1 text-xs font-medium text-slate-400">
-            Made with <Heart className="h-3 w-3 text-red-400" /> for Telegram commerce
-          </p>
-        </div>
+        <p className="mt-12 border-t border-border pt-6 text-center text-xs text-ink-muted">
+          © {year} {brand.shopName}. Powered by ShopSync.
+        </p>
       </div>
     </footer>
   );

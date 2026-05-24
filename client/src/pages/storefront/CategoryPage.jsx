@@ -3,7 +3,8 @@ import { ArrowLeft, Package, Grid3X3 } from 'lucide-react';
 
 export default function CategoryPage() {
   const { slug } = useParams();
-  const categoryName = slug.replace(/-/g, ' ');
+  const categoryName =
+    slug === 'all' ? 'All categories' : slug.replace(/-/g, ' ');
 
   return (
     <div className="shell-container py-10 animate-fade-in">
@@ -19,7 +20,7 @@ export default function CategoryPage() {
       {/* Category header */}
       <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200/60 bg-gradient-to-r from-white via-white to-accent/[0.03] p-8 shadow-sm">
         <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-[#1B6B8A] text-white shadow-md shadow-accent/20">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent-dark text-white shadow-md shadow-accent/20">
             <Grid3X3 className="h-6 w-6" />
           </div>
           <div>

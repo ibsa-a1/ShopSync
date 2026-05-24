@@ -1,4 +1,4 @@
-import AdminLayout from '@/components/admin/AdminLayout.jsx';
+import AdminPageHeader from '@/components/admin/AdminPageHeader.jsx';
 import { CheckCircle2, Clock, TriangleAlert } from 'lucide-react';
 
 const logPreview = [
@@ -9,32 +9,31 @@ const logPreview = [
 
 export default function SyncLogPage() {
   return (
-    <AdminLayout>
-      <p className="text-xs font-black uppercase tracking-wide text-accent">Admin route</p>
-      <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950">Sync Log</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-        Sync log route is prepared for Telegram event history. Phase 7 will wire
-        this to `/api/admin/logs` with pagination and auto-refresh.
-      </p>
+    <>
+      <AdminPageHeader
+        eyebrow="Activity"
+        title="Sync Log"
+        description="Telegram event feed route is prepared. Phase 7 wires this to /api/admin/logs with pagination and auto-refresh."
+      />
 
-      <div className="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200/60 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-5 py-4">
-          <p className="text-sm font-black text-slate-950">Event feed preview</p>
+          <p className="text-sm font-bold text-slate-950">Event feed preview</p>
         </div>
         <div className="divide-y divide-slate-100">
           {logPreview.map((item) => (
-            <div key={item.title} className="flex items-center gap-4 px-5 py-4">
-              <div className={`flex h-10 w-10 items-center justify-center rounded-full ${item.tone}`}>
+            <div key={item.title} className="flex items-center gap-4 px-5 py-4 transition hover:bg-slate-50/50">
+              <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${item.tone}`}>
                 <item.icon className="h-5 w-5" />
               </div>
               <div>
-                <p className="font-black text-slate-900">{item.title}</p>
-                <p className="text-sm text-slate-500">Prepared UI row for future log data</p>
+                <p className="font-bold text-slate-900">{item.title}</p>
+                <p className="text-sm text-slate-500">Placeholder row for future log data</p>
               </div>
             </div>
           ))}
         </div>
       </div>
-    </AdminLayout>
+    </>
   );
 }
