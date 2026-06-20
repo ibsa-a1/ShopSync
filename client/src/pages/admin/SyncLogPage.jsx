@@ -1,38 +1,82 @@
+import { useEffect, useState } from 'react';
 import AdminPageHeader from '@/components/admin/AdminPageHeader.jsx';
-import { CheckCircle2, Clock, TriangleAlert } from 'lucide-react';
+import SyncLogItem from '@/components/admin/SyncLogItem.jsx';
+import { useSyncLog } from '@/hooks/useSyncLog.js';
+import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 
-const logPreview = [
-  { icon: CheckCircle2, title: 'Product synced', tone: 'text-emerald-600 bg-emerald-50' },
-  { icon: TriangleAlert, title: 'Duplicate flagged', tone: 'text-amber-600 bg-amber-50' },
-  { icon: Clock, title: 'Webhook received', tone: 'text-sky-600 bg-sky-50' },
-];
+function LogSkeleton() {
+  return (
+    <div className="flex items-center gap-4 px-5 py-4">
+      <div className="h-10 w-10 skeleton rounded-xl" />
+      <div className="flex-1 space-y-2">
+        <div className="h-4 w-32 skeleton" />
+        <div className="h-3 w-48 skeleton" />
+      </div>
+    </div>
+  );
+}
 
 export default function SyncLogPage() {
+  const [page, setPage] = useState(1);
+  const { logs, pages, loading, refresh } = useSyncLog(page);
+
+  useEffect(() => {
+    const interval = setInterval(refresh, 30000);
+    return () => clearInterval(interval);
+  }, [refresh]);
+
   return (
     <>
       <AdminPageHeader
         eyebrow="Activity"
         title="Sync Log"
-        description="Telegram event feed route is prepared. Phase 7 wires this to /api/admin/logs with pagination and auto-refresh."
+        description="Telegram sync events and admin actions."
+        actions={
+          <button type="button" onClick={refresh} className="btn-secondary">
+            <RefreshCw className="h-4 w-4" />
+            Refresh now
+          </button>
+        }
       />
 
       <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200/60 bg-white shadow-sm">
-        <div className="border-b border-slate-100 px-5 py-4">
-          <p className="text-sm font-bold text-slate-950">Event feed preview</p>
-        </div>
         <div className="divide-y divide-slate-100">
-          {logPreview.map((item) => (
-            <div key={item.title} className="flex items-center gap-4 px-5 py-4 transition hover:bg-slate-50/50">
-              <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${item.tone}`}>
-                <item.icon className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="font-bold text-slate-900">{item.title}</p>
-                <p className="text-sm text-slate-500">Placeholder row for future log data</p>
-              </div>
+          {loading ? (
+            Array.from({ length: 5 }).map((_, i) => <LogSkeleton key={i} />)
+          ) : logs.length === 0 ? (
+            <div className="p-10 text-center text-sm font-semibold text-slate-500">
+              No log entries yet
             </div>
-          ))}
+          ) : (
+            logs.map((log) => <SyncLogItem key={log._id} log={log} />)
+          )}
         </div>
+
+        {pages > 1 && (
+          <div className="flex items-center justify-center gap-3 border-t border-slate-100 p-4">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              className="btn-secondary disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Previous
+            </button>
+            <span className="text-sm font-semibold text-slate-500">
+              Page {page} of {pages}
+            </span>
+            <button
+              type="button"
+              disabled={page >= pages}
+              onClick={() => setPage((p) => p + 1)}
+              className="btn-secondary disabled:opacity-40"
+            >
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

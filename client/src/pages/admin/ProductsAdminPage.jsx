@@ -1,90 +1,154 @@
+import { useMemo, useState } from 'react';
 import AdminPageHeader from '@/components/admin/AdminPageHeader.jsx';
-import { Edit3, ExternalLink, MoreHorizontal, Search } from 'lucide-react';
+import SearchBar from '@/components/storefront/SearchBar.jsx';
+import ProductsTable from '@/components/admin/ProductsTable.jsx';
+import ProductEditModal from '@/components/admin/ProductEditModal.jsx';
+import Modal from '@/components/common/Modal.jsx';
+import { useProducts } from '@/hooks/useProducts.js';
+import { useToast } from '@/hooks/useToast.jsx';
+import { deleteProduct } from '@/services/products.api.js';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function ProductsAdminPage() {
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const [editProduct, setEditProduct] = useState(null);
+  const [deleteId, setDeleteId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const { showToast } = useToast();
+
+  const params = useMemo(
+    () => ({
+      search: search || undefined,
+      status: status || undefined,
+      page,
+      limit: 20,
+    }),
+    [search, status, page]
+  );
+
+  const { products, pages, loading, fetchProducts } = useProducts(params);
+
+  const handleSave = () => {
+    fetchProducts();
+    showToast('Product updated successfully');
+  };
+
+  const handleDelete = async () => {
+    if (!deleteId) return;
+    setDeleting(true);
+    try {
+      await deleteProduct(deleteId);
+      showToast('Product marked as inactive');
+      setDeleteId(null);
+      fetchProducts();
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Delete failed', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <>
       <AdminPageHeader
         eyebrow="Catalog"
         title="Products"
-        description="Products admin route and table shell are ready for Phase 7 data integration."
+        description="Manage all synced and manual products."
       />
 
       <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200/60 bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex max-w-sm items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-400">
-            <Search className="h-4 w-4 shrink-0" />
-            <span className="text-sm font-semibold">Search products (coming soon)</span>
+          <div className="max-w-sm flex-1">
+            <SearchBar
+              value={search}
+              onChange={(value) => {
+                setSearch(value);
+                setPage(1);
+              }}
+              placeholder="Search products…"
+            />
           </div>
+          <select
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+            className="input-field w-full md:w-auto"
+          >
+            <option value="">All statuses</option>
+            <option value="live">Live</option>
+            <option value="pending_review">Pending</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+
+        <ProductsTable
+          products={products}
+          loading={loading}
+          onEdit={setEditProduct}
+          onDelete={setDeleteId}
+        />
+
+        {pages > 1 && (
+          <div className="flex items-center justify-center gap-3 border-t border-slate-100 p-4">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              className="btn-secondary disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Previous
+            </button>
+            <span className="text-sm font-semibold text-slate-500">
+              Page {page} of {pages}
+            </span>
+            <button
+              type="button"
+              disabled={page >= pages}
+              onClick={() => setPage((p) => p + 1)}
+              className="btn-secondary disabled:opacity-40"
+            >
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <ProductEditModal
+        product={editProduct}
+        isOpen={Boolean(editProduct)}
+        onClose={() => setEditProduct(null)}
+        onSave={handleSave}
+      />
+
+      <Modal
+        isOpen={Boolean(deleteId)}
+        onClose={() => setDeleteId(null)}
+        title="Delete product?"
+        size="sm"
+      >
+        <p className="text-sm text-slate-600">
+          This will mark the product as inactive. It will no longer appear on the storefront.
+        </p>
+        <div className="mt-6 flex justify-end gap-2">
+          <button type="button" onClick={() => setDeleteId(null)} className="btn-secondary">
+            Cancel
+          </button>
           <button
             type="button"
-            className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800"
+            disabled={deleting}
+            onClick={handleDelete}
+            className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50"
           >
-            Add product
+            {deleting ? 'Deleting…' : 'Delete'}
           </button>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-400">
-              <tr>
-                <th className="px-4 py-3">Product</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Price</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {['Blue Leather Sneakers', 'Wireless Headphones', 'Cotton Hoodie'].map((name, index) => (
-                <tr key={name} className="transition hover:bg-slate-50/80">
-                  <td className="px-4 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-slate-100" />
-                      <span className="font-bold text-slate-900">{name}</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-4 font-semibold text-slate-500">
-                    {index === 0 ? 'Footwear' : index === 1 ? 'Electronics' : 'Clothing'}
-                  </td>
-                  <td className="px-4 py-4">
-                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                      Live
-                    </span>
-                  </td>
-                  <td className="px-4 py-4 font-black text-slate-900">
-                    ${index === 0 ? '49.99' : index === 1 ? '89.00' : '35.50'}
-                  </td>
-                  <td className="px-4 py-4">
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        className="rounded-lg border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-50"
-                        aria-label="View source"
-                      >
-                        <ExternalLink className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        className="rounded-lg border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-50"
-                        aria-label="Edit"
-                      >
-                        <Edit3 className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        className="rounded-lg border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-50"
-                        aria-label="More"
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      </Modal>
     </>
   );
 }

@@ -1,48 +1,111 @@
+import { useEffect, useState } from 'react';
 import AdminPageHeader from '@/components/admin/AdminPageHeader.jsx';
-import { Bot, ClipboardList, Package, ShieldCheck } from 'lucide-react';
+import StatsCard from '@/components/admin/StatsCard.jsx';
+import { getStats, getSyncStatus } from '@/services/admin.api.js';
+import {
+  CheckCircle2,
+  Clock,
+  Copy,
+  Package,
+  Tag,
+  TrendingUp,
+} from 'lucide-react';
 
-const cards = [
-  { title: 'Products route', value: 'Ready', icon: Package, text: 'Admin products path is mounted.' },
-  { title: 'Bot sync', value: 'Shell', icon: Bot, text: 'Log and sync views are prepared.' },
-  { title: 'Protected routes', value: 'Active', icon: ShieldCheck, text: 'PrivateRoute guards admin pages.' },
-  { title: 'Logs route', value: 'Ready', icon: ClipboardList, text: 'Sync log path is mounted.' },
-];
+function timeAgo(dateString) {
+  if (!dateString) return 'never';
+  const diff = Date.now() - new Date(dateString).getTime();
+  const minutes = Math.floor(diff / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hr ago`;
+  return `${Math.floor(hours / 24)} days ago`;
+}
+
+function StatsSkeleton() {
+  return (
+    <div className="rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm">
+      <div className="h-4 w-24 skeleton" />
+      <div className="mt-3 h-8 w-16 skeleton" />
+    </div>
+  );
+}
 
 export default function DashboardPage() {
+  const [stats, setStats] = useState(null);
+  const [syncStatus, setSyncStatus] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    document.title = 'Dashboard — ShopSync Admin';
+    Promise.all([getStats(), getSyncStatus()])
+      .then(([statsRes, syncRes]) => {
+        setStats(statsRes.data.data);
+        setSyncStatus(syncRes.data.data);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
   return (
     <>
       <AdminPageHeader
         eyebrow="Dashboard"
         title="Overview"
-        description="The admin workspace is routed and styled. Phase 7 will replace these readiness cards with live stats and bot health from /api/admin/stats."
+        description={
+          syncStatus
+            ? `Bot ${syncStatus.botStatus === 'online' ? 'Online' : 'Offline'} · Last sync: ${timeAgo(syncStatus.lastSyncAt)}`
+            : 'Loading sync status…'
+        }
       />
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((card) => (
-          <article
-            key={card.title}
-            className="rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm transition hover:shadow-md"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-sm font-bold text-slate-500">{card.title}</p>
-                <p className="mt-2 text-2xl font-black text-slate-950">{card.value}</p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
-                <card.icon className="h-5 w-5" />
-              </div>
-            </div>
-            <p className="mt-4 text-sm leading-relaxed text-slate-500">{card.text}</p>
-          </article>
-        ))}
-      </div>
-
-      <div className="mt-6 rounded-2xl border border-slate-200/60 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-black text-slate-950">Next admin build target</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-500">
-          Phase 7 adds real stats, products table, duplicate resolver, sync log feed,
-          and category keyword management — without changing backend logic.
-        </p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {loading ? (
+          Array.from({ length: 6 }).map((_, i) => <StatsSkeleton key={i} />)
+        ) : (
+          <>
+            <StatsCard
+              title="Total Products"
+              value={stats?.totalProducts ?? 0}
+              icon={Package}
+              description="All products in catalog"
+            />
+            <StatsCard
+              title="Live"
+              value={stats?.liveProducts ?? 0}
+              icon={CheckCircle2}
+              colorVariant="green"
+              description="Visible on storefront"
+            />
+            <StatsCard
+              title="Pending Review"
+              value={stats?.pendingReview ?? 0}
+              icon={Clock}
+              colorVariant="amber"
+              description="Awaiting admin action"
+            />
+            <StatsCard
+              title="Duplicates Pending"
+              value={stats?.pendingDuplicates ?? 0}
+              icon={Copy}
+              colorVariant={stats?.pendingDuplicates > 0 ? 'red' : 'default'}
+              description="Need resolution"
+            />
+            <StatsCard
+              title="New Today"
+              value={stats?.newToday ?? 0}
+              icon={TrendingUp}
+              description="Synced in the last 24h"
+            />
+            <StatsCard
+              title="Unmatched Categories"
+              value={stats?.unmatchedCategories ?? 0}
+              icon={Tag}
+              colorVariant={stats?.unmatchedCategories > 0 ? 'amber' : 'default'}
+              description="Products in Uncategorized"
+            />
+          </>
+        )}
       </div>
     </>
   );

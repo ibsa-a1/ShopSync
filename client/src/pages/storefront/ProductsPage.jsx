@@ -1,66 +1,128 @@
-import { Filter, Search, SlidersHorizontal, Package } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Filter } from 'lucide-react';
 import StorefrontPageHeader from '@/components/common/StorefrontPageHeader.jsx';
+import SearchBar from '@/components/storefront/SearchBar.jsx';
+import SortControls from '@/components/storefront/SortControls.jsx';
+import FilterSidebar from '@/components/storefront/FilterSidebar.jsx';
+import CategoryBar from '@/components/storefront/CategoryBar.jsx';
+import ProductGrid from '@/components/storefront/ProductGrid.jsx';
+import { useProducts } from '@/hooks/useProducts.js';
+import { useCategories } from '@/hooks/useCategories.js';
+import brand from '@/brand.config.js';
 
 export default function ProductsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { categories } = useCategories();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const search = searchParams.get('search') || '';
+  const category = searchParams.get('category') || '';
+  const minPrice = searchParams.get('minPrice') || '';
+  const maxPrice = searchParams.get('maxPrice') || '';
+  const sort = searchParams.get('sort') || 'newest';
+  const page = Number(searchParams.get('page') || 1);
+
+  const queryParams = useMemo(
+    () => ({
+      search: search || undefined,
+      category: category || undefined,
+      minPrice: minPrice || undefined,
+      maxPrice: maxPrice || undefined,
+      sort,
+      page,
+      limit: 12,
+    }),
+    [search, category, minPrice, maxPrice, sort, page]
+  );
+
+  const { products, total, pages, loading } = useProducts(queryParams);
+
+  useEffect(() => {
+    document.title = `${brand.shopName} — Products`;
+  }, []);
+
+  const updateParams = (patch) => {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(patch).forEach(([key, value]) => {
+      if (value === '' || value == null) next.delete(key);
+      else next.set(key, String(value));
+    });
+    if (!('page' in patch)) next.delete('page');
+    setSearchParams(next);
+  };
+
   return (
     <div className="shell-container py-10 animate-fade-in">
       <StorefrontPageHeader
         eyebrow="Shop"
         title="All products"
-        description="Browse everything synced from your Telegram channel. Filters and live data arrive in the next phase."
+        description={`${total} product${total === 1 ? '' : 's'} available`}
         actions={
           <>
-            <button type="button" className="btn-secondary">
+            <button
+              type="button"
+              className="btn-secondary lg:hidden"
+              onClick={() => setFiltersOpen(true)}
+            >
               <Filter className="h-4 w-4" />
               Filters
             </button>
-            <button type="button" className="btn-secondary">
-              <SlidersHorizontal className="h-4 w-4" />
-              Sort
-            </button>
+            <SortControls value={sort} onChange={(value) => updateParams({ sort: value })} />
           </>
         }
       />
 
-      <div className="mt-8 rounded-2xl border border-border bg-white p-2 shadow-sm">
-        <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
-          <Search className="h-5 w-5 shrink-0 text-slate-400" />
-          <input
-            type="search"
-            placeholder="Search by name, tag, or description…"
-            className="flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-slate-400"
-            readOnly
+      <div className="mt-6">
+        <CategoryBar />
+      </div>
+
+      <div className="mt-6">
+        <SearchBar value={search} onChange={(value) => updateParams({ search: value })} />
+      </div>
+
+      <div className="mt-8 flex gap-8">
+        <FilterSidebar
+          filters={{ category, minPrice, maxPrice }}
+          onChange={(f) => updateParams(f)}
+          categories={categories.filter((c) => c.slug !== 'uncategorized')}
+          isOpen={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
+        />
+
+        <div className="min-w-0 flex-1">
+          <ProductGrid
+            products={products}
+            loading={loading}
+            emptyMessage="No products match your filters."
           />
-        </div>
-      </div>
 
-      <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {[1, 2, 3, 4, 5, 6].map((n) => (
-          <article key={n} className="card-surface overflow-hidden">
-            <div className="flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
-              <Package className="h-10 w-10 text-slate-300" />
+          {pages > 1 && (
+            <div className="mt-8 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => updateParams({ page: page - 1 })}
+                className="btn-secondary disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Previous
+              </button>
+              <span className="text-sm font-semibold text-slate-500">
+                Page {page} of {pages}
+              </span>
+              <button
+                type="button"
+                disabled={page >= pages}
+                onClick={() => updateParams({ page: page + 1 })}
+                className="btn-secondary disabled:opacity-40"
+              >
+                Next
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
-            <div className="space-y-2 p-4">
-              <div className="h-3 w-16 skeleton" />
-              <div className="h-5 w-4/5 skeleton" />
-              <div className="flex justify-between pt-2">
-                <div className="h-5 w-14 skeleton" />
-                <div className="h-9 w-24 skeleton rounded-xl" />
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
-
-      <div className="mt-10 rounded-2xl border border-dashed border-border bg-white/80 p-10 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-light text-accent">
-          <Package className="h-7 w-7" />
+          )}
         </div>
-        <h2 className="font-display mt-4 text-lg font-bold text-ink">Products will appear here</h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-          Once <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">/api/products</code> is
-          connected, this grid fills with real cards, images, and prices.
-        </p>
       </div>
     </div>
   );

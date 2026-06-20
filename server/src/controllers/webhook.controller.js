@@ -521,4 +521,10 @@ function buildTelegramPostUrl(post) {
   return "";
 }
 
-module.exports = { handleUpdate };
+module.exports = {
+  handleUpdate,
+  handlePost,
+  handleEditedPost,
+  handleDeletedPost,
+  handleCallbackQuery,
+};

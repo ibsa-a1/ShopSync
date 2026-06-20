@@ -52,8 +52,8 @@ const categorySchema = new Schema(
 categorySchema.index({ active: 1, order: 1 });
 categorySchema.index({ keywords: 1 });
 
-categorySchema.pre("save", function (next) {
-  if (!this.isModified("name") && this.slug) return next();
+categorySchema.pre("save", function () {
+  if (!this.isModified("name") && this.slug) return;
 
   this.slug =
     this.name
@@ -63,8 +63,6 @@ categorySchema.pre("save", function (next) {
       .replace(/\s+/g, "-")
       .replace(/-+/g, "-")
       .slice(0, 60) || "category";
-
-  next();
 });
 
 categorySchema.statics.getActive = function () {

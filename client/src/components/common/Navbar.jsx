@@ -32,7 +32,7 @@ function BrandMark() {
   );
 }
 
-export default function Navbar() {
+export default function Navbar({ onCartClick }) {
   const navigate = useNavigate();
   const { items } = useContext(CartContext);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -96,7 +96,7 @@ export default function Navbar() {
           </button>
           <button
             type="button"
-            onClick={() => navigate('/cart')}
+            onClick={() => (onCartClick ? onCartClick() : navigate('/cart'))}
             className="relative inline-flex h-11 items-center gap-2 rounded-2xl bg-ink px-4 text-sm font-semibold text-white shadow-lg transition hover:bg-slate-800"
           >
             <ShoppingBag className="h-5 w-5" />

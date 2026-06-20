@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from '@/components/common/Navbar.jsx';
 import Footer from '@/components/common/Footer.jsx';
+import Toast from '@/components/common/Toast.jsx';
+import CartDrawer from '@/components/storefront/CartDrawer.jsx';
 import PrivateRoute from '@/components/guards/PrivateRoute.jsx';
 import AdminLayout from '@/components/admin/AdminLayout.jsx';
 
@@ -22,10 +25,13 @@ import NotFoundPage from '@/pages/NotFoundPage.jsx';
 export default function App() {
   const location = useLocation();
   const isStorefront = !location.pathname.startsWith('/admin');
+  const [cartOpen, setCartOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen flex-col">
-      {isStorefront && <Navbar />}
+      {isStorefront && (
+        <Navbar onCartClick={() => setCartOpen(true)} />
+      )}
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -50,6 +56,10 @@ export default function App() {
         </Routes>
       </main>
       {isStorefront && <Footer />}
+      <Toast />
+      {isStorefront && (
+        <CartDrawer isOpen={cartOpen} onClose={() => setCartOpen(false)} />
+      )}
     </div>
   );
 }

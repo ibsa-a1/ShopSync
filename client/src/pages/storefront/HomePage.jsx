@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -8,11 +9,11 @@ import {
   Zap,
   TrendingUp,
   ShoppingBag,
-  Star,
 } from 'lucide-react';
 import brand from '@/brand.config.js';
-
-const categories = ['Footwear', 'Electronics', 'Clothing', 'Accessories', 'Home'];
+import { getFeatured } from '@/services/products.api.js';
+import { useCategories } from '@/hooks/useCategories.js';
+import ProductGrid from '@/components/storefront/ProductGrid.jsx';
 
 const features = [
   {
@@ -35,16 +36,24 @@ const features = [
   },
 ];
 
-const mockProducts = [
-  { name: 'Blue Leather Sneakers', price: '$49.99', cat: 'Footwear', badge: 'New' },
-  { name: 'Wireless Earbuds', price: '$89.00', cat: 'Electronics', badge: 'Hot' },
-  { name: 'Cotton Hoodie', price: '$35.50', cat: 'Clothing', badge: null },
-];
-
 export default function HomePage() {
+  const { categories } = useCategories();
+  const [featured, setFeatured] = useState([]);
+  const [loadingFeatured, setLoadingFeatured] = useState(true);
+
+  useEffect(() => {
+    document.title = `${brand.shopName} — Home`;
+  }, []);
+
+  useEffect(() => {
+    getFeatured()
+      .then(({ data }) => setFeatured(data.data.products || []))
+      .catch(() => setFeatured([]))
+      .finally(() => setLoadingFeatured(false));
+  }, []);
+
   return (
     <div className="animate-fade-in pb-16">
-      {/* Hero */}
       <section className="relative overflow-hidden pt-4 pb-20 lg:pb-28">
         <div className="pointer-events-none absolute -left-32 top-0 h-96 w-96 rounded-full bg-accent/20 blur-3xl" />
         <div className="pointer-events-none absolute -right-24 top-24 h-80 w-80 rounded-full bg-accent/10 blur-3xl" />
@@ -91,70 +100,55 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Hero product stack — Stitch-style elevated cards */}
           <div className="relative mx-auto w-full max-w-md animate-slide-up lg:max-w-none">
             <div className="absolute -inset-4 rounded-[2rem] mesh-blob opacity-60 blur-2xl" />
-            <div className="relative space-y-4">
-              {mockProducts.map((p, i) => (
-                <article
-                  key={p.name}
-                  className="card-surface flex items-center gap-4 p-4"
-                  style={{ marginLeft: i * 12, opacity: 1 - i * 0.08 }}
-                >
-                  <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-100 to-slate-50">
-                    <ShoppingBag className="h-8 w-8 text-slate-300" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-accent">
-                        {p.cat}
-                      </span>
-                      {p.badge && (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">
-                          {p.badge}
-                        </span>
-                      )}
-                    </div>
-                    <p className="truncate font-display font-bold text-ink">{p.name}</p>
-                    <div className="mt-1 flex items-center gap-2">
-                      <p className="text-lg font-bold text-ink">{p.price}</p>
-                      <div className="flex gap-0.5">
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <Star key={n} className="h-3 w-3 fill-amber-400 text-amber-400" />
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  </span>
-                </article>
-              ))}
-            </div>
+            <ProductGrid
+              products={featured.slice(0, 3)}
+              loading={loadingFeatured}
+              emptyMessage="Featured products will appear here once synced."
+            />
           </div>
         </div>
       </section>
 
-      {/* Category chips */}
       <section className="shell-container">
         <p className="section-eyebrow mb-4">Browse</p>
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-thin">
           <Link to="/products" className="chip chip-active shrink-0">
             All products
           </Link>
-          {categories.map((cat) => (
-            <Link
-              key={cat}
-              to={`/category/${cat.toLowerCase()}`}
-              className="chip shrink-0"
-            >
-              {cat}
-            </Link>
-          ))}
+          {categories
+            .filter((cat) => cat.slug !== 'uncategorized')
+            .map((cat) => (
+              <Link
+                key={cat._id}
+                to={`/category/${cat.slug}`}
+                className="chip shrink-0"
+              >
+                {cat.icon && <span>{cat.icon}</span>}
+                {cat.name}
+              </Link>
+            ))}
         </div>
       </section>
 
-      {/* Features */}
+      <section className="shell-container mt-16">
+        <div className="mb-8 flex items-end justify-between gap-4">
+          <div>
+            <p className="section-eyebrow">Featured</p>
+            <h2 className="font-display mt-2 text-2xl font-bold text-ink">Latest products</h2>
+          </div>
+          <Link to="/products" className="text-sm font-bold text-accent hover:underline">
+            View all
+          </Link>
+        </div>
+        <ProductGrid
+          products={featured}
+          loading={loadingFeatured}
+          emptyMessage="No products yet — sync from Telegram to get started."
+        />
+      </section>
+
       <section className="shell-container mt-20">
         <div className="text-center">
           <p className="section-eyebrow">Why ShopSync</p>
@@ -177,7 +171,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* CTA band */}
       <section className="shell-container mt-20">
         <div className="overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-ink via-slate-900 to-accent-dark p-8 text-center text-white shadow-2xl sm:p-12">
           <h2 className="font-display text-2xl font-bold sm:text-3xl">Ready to open your storefront?</h2>

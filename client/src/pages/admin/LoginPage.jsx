@@ -1,35 +1,29 @@
-import { useState, useContext } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AuthContext } from '@/context/auth.context.js';
 import { ArrowLeft, LockKeyhole, LogIn } from 'lucide-react';
 import brand from '@/brand.config.js';
+import { useAuth } from '@/hooks/useAuth.js';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const { login } = useContext(AuthContext);
+  const [formError, setFormError] = useState('');
+  const { login, loading, error } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setLoading(true);
+    setFormError('');
     try {
-      if (email === 'admin@shopsync.local' && password === 'admin') {
-        login('demo-token', { email });
-        navigate(location.state?.from?.pathname || '/admin', { replace: true });
-      } else {
-        setError('Invalid credentials. Use admin@shopsync.local / admin');
-      }
-    } catch {
-      setError('Login failed. Please try again.');
-    } finally {
-      setLoading(false);
+      await login(email, password);
+      navigate(location.state?.from?.pathname || '/admin', { replace: true });
+    } catch (err) {
+      setFormError(err.message);
     }
   };
+
+  const displayError = formError || error;
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
@@ -63,13 +57,13 @@ export default function LoginPage() {
             </div>
             <h2 className="font-display text-2xl font-bold text-ink">Sign in</h2>
             <p className="mt-2 text-sm text-ink-muted">
-              Demo login until <span className="font-medium">/api/auth/login</span> is ready.
+              Sign in with your admin credentials.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-              {error && (
+              {displayError && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-                  {error}
+                  {displayError}
                 </div>
               )}
               <div>
@@ -83,7 +77,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="input-field mt-1.5"
-                  placeholder="admin@shopsync.local"
+                  placeholder="admin@yourdomain.com"
                 />
               </div>
               <div>
@@ -105,9 +99,6 @@ export default function LoginPage() {
                 {loading ? 'Signing in…' : 'Sign in'}
               </button>
             </form>
-            <p className="mt-4 rounded-xl bg-slate-50 p-3 text-xs text-ink-muted">
-              Demo: admin@shopsync.local / admin
-            </p>
           </div>
         </div>
       </section>
