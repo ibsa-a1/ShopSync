@@ -96,4 +96,4 @@ async function classifyProduct({ name = "", description = "" }) {
   return { categoryId: null, unmatched: true };
 }
 
-module.exports = { classifyProduct };
+module.exports = { classifyProduct, scoreCategory };

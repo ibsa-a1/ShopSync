@@ -579,9 +579,19 @@ npm run dev
 
 | Service | URL |
 |---|---|
-| React frontend | http://localhost:5173 |
+| React storefront | http://localhost:5173 |
 | Express API | http://localhost:5000 |
-| Admin dashboard | http://localhost:5173/admin |
+| Admin login | http://localhost:5173/admin/login |
+| Admin dashboard | http://localhost:5173/admin (requires login) |
+
+> Create the admin account once with `node src/scripts/createAdminUser.js` in the `server/` folder.
+
+### Verify before deploy
+
+```bash
+cd server && npm test
+cd ../client && npm run lint && npm run build
+```
 
 ---
 

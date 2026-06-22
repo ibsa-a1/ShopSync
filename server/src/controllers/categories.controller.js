@@ -1,6 +1,7 @@
 const Category = require("../models/Category");
 const Product = require("../models/Product");
 const { success, error } = require("../utils/apiResponse");
+const { logCategoryChange } = require("../services/logger.service");
 
 /**
  * categories.controller.js
@@ -80,6 +81,12 @@ const create = async (req, res) => {
       active,
     });
 
+    await logCategoryChange({
+      action: "created",
+      categoryName: category.name,
+      meta: { categoryId: category._id },
+    });
+
     return success(res, { category }, 201);
   } catch (err) {
     console.error("create category error:", err);
@@ -126,6 +133,12 @@ const update = async (req, res) => {
       return error(res, "Category not found", 404);
     }
 
+    await logCategoryChange({
+      action: "updated",
+      categoryName: category.name,
+      meta: { categoryId: category._id },
+    });
+
     return success(res, { category });
   } catch (err) {
     console.error("update category error:", err);
@@ -163,6 +176,12 @@ const remove = async (req, res) => {
     }
 
     await Category.findByIdAndDelete(req.params.id);
+
+    await logCategoryChange({
+      action: "deleted",
+      categoryName: category.name,
+      meta: { categoryId: category._id },
+    });
 
     return success(res, {
       message: `Category "${category.name}" deleted. Products reassigned to Uncategorized.`,

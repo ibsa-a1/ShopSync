@@ -12,7 +12,7 @@ const {
   removeKeyword,
 } = require("../controllers/categories.controller");
 
-const { protect } = require("../middleware/auth.middleware");
+const { protect, requireAdmin } = require("../middleware/auth.middleware");
 const validate = require("../middleware/validate.middleware");
 
 // ── Validation chains ─────────────────────────────────────────────
@@ -83,17 +83,18 @@ router.get(
 
 // POST /api/categories
 // Create a new category.
-router.post("/", protect, createValidation, validate, create);
+router.post("/", protect, requireAdmin, createValidation, validate, create);
 
 // PUT /api/categories/:id
 // Update category fields (name, slug, icon, order, active).
-router.put("/:id", protect, updateValidation, validate, update);
+router.put("/:id", protect, requireAdmin, updateValidation, validate, update);
 
 // DELETE /api/categories/:id
 // Delete category. Orphaned products are moved to Uncategorized.
 router.delete(
   "/:id",
   protect,
+  requireAdmin,
   param("id").isMongoId().withMessage("Invalid category ID"),
   validate,
   remove,
@@ -102,7 +103,7 @@ router.delete(
 // POST /api/categories/:id/keywords
 // Add one or more keywords to a category.
 // Body: { keyword: "sneaker" } or { keywords: ["sneaker", "trainer"] }
-router.post("/:id/keywords", protect, keywordValidation, validate, addKeyword);
+router.post("/:id/keywords", protect, requireAdmin, keywordValidation, validate, addKeyword);
 
 // DELETE /api/categories/:id/keywords
 // Remove a single keyword from a category.
@@ -110,6 +111,7 @@ router.post("/:id/keywords", protect, keywordValidation, validate, addKeyword);
 router.delete(
   "/:id/keywords",
   protect,
+  requireAdmin,
   keywordValidation,
   validate,
   removeKeyword,

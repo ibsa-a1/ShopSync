@@ -29,7 +29,11 @@ const {
   deleteProduct,
 } = require("../controllers/products.controller");
 
-const authenticate = require("../middleware/auth.middleware");
+const {
+  authenticate,
+  optionalAuthenticate,
+  requireAdmin,
+} = require("../middleware/auth.middleware");
 const validate = require("../middleware/validate.middleware");
 
 const router = Router();
@@ -58,17 +62,17 @@ router.get(
       .optional()
       .isIn(["newest", "price_asc", "price_desc"])
       .withMessage("sort must be newest, price_asc, or price_desc."),
+    query("source")
+      .optional()
+      .isIn(["telegram", "manual"])
+      .withMessage("source must be telegram or manual."),
+    query("review_reason")
+      .optional()
+      .isIn(["", "duplicate", "image_failed", "category_unmatched", "multiple"])
+      .withMessage("Invalid review_reason."),
   ],
   validate,
-  // Attach req.user if a valid JWT is present, but don't require it.
-  // The controller uses req.user to decide whether to show non-live products.
-  (req, res, next) => {
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      return authenticate(req, res, next);
-    }
-    next();
-  },
+  optionalAuthenticate,
   getProducts,
 );
 
@@ -81,14 +85,7 @@ router.get(
   "/:id",
   [param("id").isMongoId().withMessage("Invalid product ID.")],
   validate,
-  // Same optional-auth pattern as GET /
-  (req, res, next) => {
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      return authenticate(req, res, next);
-    }
-    next();
-  },
+  optionalAuthenticate,
   getProductById,
 );
 
@@ -96,6 +93,7 @@ router.get(
 router.post(
   "/",
   authenticate,
+  requireAdmin,
   [
     body("name")
       .notEmpty()
@@ -131,6 +129,7 @@ router.post(
 router.put(
   "/:id",
   authenticate,
+  requireAdmin,
   [
     param("id").isMongoId().withMessage("Invalid product ID."),
     body("name")
@@ -164,6 +163,7 @@ router.put(
 router.delete(
   "/:id",
   authenticate,
+  requireAdmin,
   [param("id").isMongoId().withMessage("Invalid product ID.")],
   validate,
   deleteProduct,

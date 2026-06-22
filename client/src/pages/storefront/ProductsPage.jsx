@@ -36,7 +36,7 @@ export default function ProductsPage() {
     [search, category, minPrice, maxPrice, sort, page]
   );
 
-  const { products, total, pages, loading } = useProducts(queryParams);
+  const { products, total, pages, loading, error, fetchProducts } = useProducts(queryParams);
 
   useEffect(() => {
     document.title = `${brand.shopName} — Products`;
@@ -91,6 +91,19 @@ export default function ProductsPage() {
         />
 
         <div className="min-w-0 flex-1">
+          {error && (
+            <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {error}
+              <button
+                type="button"
+                onClick={fetchProducts}
+                className="ml-3 font-bold underline"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
           <ProductGrid
             products={products}
             loading={loading}

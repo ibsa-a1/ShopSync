@@ -19,8 +19,11 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      sessionStorage.removeItem('shopsync_token');
-      if (!window.location.pathname.startsWith('/admin/login')) {
+      const path = window.location.pathname;
+      const isAdminArea = path.startsWith('/admin') && !path.startsWith('/admin/login');
+
+      if (isAdminArea) {
+        sessionStorage.removeItem('shopsync_token');
         window.location.href = '/admin/login';
       }
     }

@@ -26,13 +26,12 @@ const {
   resolveFlag,
 } = require("../controllers/admin.controller");
 
-const authenticate = require("../middleware/auth.middleware");
+const { authenticate, requireAdmin } = require("../middleware/auth.middleware");
 const validate = require("../middleware/validate.middleware");
 
 const router = Router();
 
-// Apply JWT authentication to ALL routes in this router
-router.use(authenticate);
+router.use(authenticate, requireAdmin);
 
 // ── GET /api/admin/stats ──────────────────────────────────────────────────────
 router.get("/stats", getStats);

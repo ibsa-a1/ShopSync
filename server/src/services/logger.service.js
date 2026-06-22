@@ -20,7 +20,7 @@ async function _write({ action, message, status, productId = null, meta = {} }) 
   }
 }
 
-async function logProductAdded({ product }) {
+async function logProductAdded({ product, meta = {} }) {
   const message = `Product added: ${product.name}`;
   console.log(`[logger] ✅ ${message}`);
   await _write({
@@ -28,10 +28,11 @@ async function logProductAdded({ product }) {
     message,
     status: "success",
     productId: product._id,
+    meta,
   });
 }
 
-async function logProductUpdated({ product, changes = [] }) {
+async function logProductUpdated({ product, changes = [], meta = {} }) {
   const message = `Product updated: ${product.name} — ${changes.join(", ") || "fields changed"}`;
   console.log(`[logger] ✏️ ${message}`);
   await _write({
@@ -39,7 +40,7 @@ async function logProductUpdated({ product, changes = [] }) {
     message,
     status: "success",
     productId: product._id,
-    meta: { changes },
+    meta: { changes, ...meta },
   });
 }
 
@@ -90,7 +91,7 @@ async function logParseError({ errorCode, errorMessage, caption }) {
   });
 }
 
-async function logProductDeleted({ product }) {
+async function logProductDeleted({ product, meta = {} }) {
   const message = `Product marked inactive: ${product.name}`;
   console.log(`[logger] 🗑️ ${message}`);
   await _write({
@@ -98,17 +99,29 @@ async function logProductDeleted({ product }) {
     message,
     status: "warning",
     productId: product._id,
+    meta,
   });
 }
 
-async function logDuplicateResolved({ flagId, action }) {
-  const message = `Duplicate resolved via Telegram: ${action}`;
+async function logDuplicateResolved({ flagId, action, source = "telegram" }) {
+  const message = `Duplicate resolved (${source}): ${action}`;
   console.log(`[logger] ✅ ${message}`);
   await _write({
     action: "duplicate_resolved",
     message,
     status: "success",
-    meta: { flagId, action },
+    meta: { flagId, action, source },
+  });
+}
+
+async function logCategoryChange({ action, categoryName, meta = {} }) {
+  const message = `Category ${action}: ${categoryName}`;
+  console.log(`[logger] 📁 ${message}`);
+  await _write({
+    action: `category_${action}`,
+    message,
+    status: "success",
+    meta,
   });
 }
 
@@ -121,4 +134,5 @@ module.exports = {
   logParseError,
   logProductDeleted,
   logDuplicateResolved,
+  logCategoryChange,
 };

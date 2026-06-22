@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import AdminPageHeader from '@/components/admin/AdminPageHeader.jsx';
 import StatsCard from '@/components/admin/StatsCard.jsx';
 import { getStats, getSyncStatus } from '@/services/admin.api.js';
@@ -107,6 +108,17 @@ export default function DashboardPage() {
           </>
         )}
       </div>
+
+      {!loading && (stats?.pendingReview ?? 0) > 0 && (
+        <div className="mt-4">
+          <Link
+            to="/admin/products?status=pending_review"
+            className="inline-flex text-sm font-bold text-accent hover:underline"
+          >
+            Review {stats.pendingReview} pending product{stats.pendingReview === 1 ? '' : 's'} →
+          </Link>
+        </div>
+      )}
     </>
   );
 }

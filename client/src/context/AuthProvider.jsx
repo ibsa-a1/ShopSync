@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { AuthContext } from './auth.context.js';
-import { getCurrentUser } from '@/services/auth.api.js';
+import { getCurrentUser, refreshToken } from '@/services/auth.api.js';
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => sessionStorage.getItem('shopsync_token'));
@@ -31,20 +31,32 @@ export function AuthProvider({ children }) {
       };
     }
 
-    getCurrentUser()
-      .then(({ data }) => {
+    const restoreSession = async () => {
+      try {
+        const { data } = await getCurrentUser();
         if (!cancelled) setUser(data.data.user);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          sessionStorage.removeItem('shopsync_token');
-          setToken(null);
-          setUser(null);
+      } catch {
+        try {
+          const { data } = await refreshToken();
+          const { token: newToken, user: authUser } = data.data;
+          sessionStorage.setItem('shopsync_token', newToken);
+          if (!cancelled) {
+            setToken(newToken);
+            setUser(authUser);
+          }
+        } catch {
+          if (!cancelled) {
+            sessionStorage.removeItem('shopsync_token');
+            setToken(null);
+            setUser(null);
+          }
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setAuthChecked(true);
-      });
+      }
+    };
+
+    restoreSession();
 
     return () => {
       cancelled = true;

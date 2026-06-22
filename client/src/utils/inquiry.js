@@ -34,5 +34,10 @@ export function buildContactHref(items = [], total = 0) {
     return `${contact}${separator}subject=${encodeURIComponent(`${brand.shopName} order inquiry`)}&body=${encoded}`;
   }
 
+  if (contact.includes('t.me/') || contact.includes('telegram.me/')) {
+    const separator = contact.includes('?') ? '&' : '?';
+    return `${contact}${separator}text=${encoded}`;
+  }
+
   return contact;
 }

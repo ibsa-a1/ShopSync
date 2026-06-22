@@ -49,12 +49,21 @@ export default function DuplicateCard({ flag, onResolve }) {
   };
 
   const similarityPct = Math.round((flag.similarity || 0) * 100);
+  const matchLabels = {
+    name: 'Name match',
+    image: 'Image match',
+    both: 'Name + image match',
+  };
+  const matchLabel = matchLabels[flag.match_type] || flag.match_type;
 
   return (
     <article className="rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-bold text-slate-700">
-          {similarityPct}% similar · {flag.match_type} match
+          {similarityPct}% similar · {matchLabel}
+        </p>
+        <p className="text-xs text-slate-500">
+          Merge keeps the existing product and copies missing images/tags from the new one.
         </p>
       </div>
 

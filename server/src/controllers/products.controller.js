@@ -28,6 +28,11 @@
 const Product = require("../models/Product");
 const Category = require("../models/Category");
 const { success, error } = require("../utils/apiResponse");
+const {
+  logProductAdded,
+  logProductUpdated,
+  logProductDeleted,
+} = require("../services/logger.service");
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/products
@@ -43,6 +48,8 @@ async function getProducts(req, res, next) {
       page = 1,
       limit = 20,
       status, // only respected if caller is admin (enforced in route)
+      source,
+      review_reason: reviewReasonFilter,
     } = req.query;
 
     // ── Build filter object ─────────────────────────────────────────────────
@@ -54,6 +61,12 @@ async function getProducts(req, res, next) {
       // Admin: respect the status query param (or default to all non-inactive)
       if (status) {
         filter.status = status;
+      }
+      if (source) {
+        filter.source = source;
+      }
+      if (reviewReasonFilter) {
+        filter.review_reason = reviewReasonFilter;
       }
       // If no status filter from admin, show everything (all statuses)
     } else {
@@ -227,6 +240,11 @@ async function createProduct(req, res, next) {
 
     const populated = await product.populate("category", "name slug icon");
 
+    await logProductAdded({
+      product: populated,
+      meta: { source: "admin_manual" },
+    });
+
     return success(res, { product: populated }, 201);
   } catch (err) {
     next(err);
@@ -276,6 +294,13 @@ async function updateProduct(req, res, next) {
       return error(res, "Product not found.", 404);
     }
 
+    const changes = Object.keys(updates);
+    await logProductUpdated({
+      product,
+      changes,
+      meta: { source: "admin_manual" },
+    });
+
     return success(res, { product });
   } catch (err) {
     next(err);
@@ -297,6 +322,11 @@ async function deleteProduct(req, res, next) {
     if (!product) {
       return error(res, "Product not found.", 404);
     }
+
+    await logProductDeleted({
+      product,
+      meta: { source: "admin_manual" },
+    });
 
     return success(res, {
       message: `Product "${product.name}" marked as inactive.`,

@@ -3,6 +3,36 @@
 const Product = require("../models/Product");
 const DuplicateFlag = require("../models/DuplicateFlag");
 
+function mergeProductFields(existing, incoming) {
+  const existingImages = existing.images || [];
+  const incomingImages = incoming.images || [];
+  const mergedImages = [...existingImages];
+  for (const url of incomingImages) {
+    if (url && !mergedImages.includes(url)) mergedImages.push(url);
+  }
+
+  const mergedTags = [
+    ...new Set([...(existing.tags || []), ...(incoming.tags || [])]),
+  ];
+
+  const updates = {
+    status: "live",
+    review_reason: "",
+    images: mergedImages,
+    tags: mergedTags,
+  };
+
+  if (!existing.description?.trim() && incoming.description?.trim()) {
+    updates.description = incoming.description;
+  }
+
+  if (!existing.category && incoming.category) {
+    updates.category = incoming.category;
+  }
+
+  return updates;
+}
+
 /**
  * Applies merge | keep_both | delete to a pending DuplicateFlag.
  * @returns {{ flag, action }} or throws with status/message for HTTP layer
@@ -31,20 +61,44 @@ async function applyDuplicateResolution(flagId, action) {
   }
 
   if (action === "merge") {
+    const [existing, incoming] = await Promise.all([
+      Product.findById(flag.product_a),
+      Product.findById(flag.product_b),
+    ]);
+
+    if (existing && incoming) {
+      await Product.findByIdAndUpdate(flag.product_a, {
+        $set: mergeProductFields(existing, incoming),
+      });
+    } else if (existing) {
+      await Product.findByIdAndUpdate(flag.product_a, {
+        $set: { status: "live", review_reason: "" },
+      });
+    }
+
     await Product.findByIdAndUpdate(flag.product_b, {
-      $set: { status: "inactive", duplicate_of: flag.product_a, review_reason: "duplicate" },
-    });
-    await Product.findByIdAndUpdate(flag.product_a, {
-      $set: { status: "live", review_reason: "" },
+      $set: {
+        status: "inactive",
+        duplicate_of: flag.product_a,
+        review_reason: "duplicate",
+      },
     });
   } else if (action === "keep_both") {
     await Promise.all([
-      Product.findByIdAndUpdate(flag.product_a, { $set: { status: "live", review_reason: "" } }),
-      Product.findByIdAndUpdate(flag.product_b, { $set: { status: "live", review_reason: "" } }),
+      Product.findByIdAndUpdate(flag.product_a, {
+        $set: { status: "live", review_reason: "" },
+      }),
+      Product.findByIdAndUpdate(flag.product_b, {
+        $set: { status: "live", review_reason: "" },
+      }),
     ]);
   } else if (action === "delete") {
     await Product.findByIdAndUpdate(flag.product_b, {
-      $set: { status: "inactive", duplicate_of: flag.product_a, review_reason: "duplicate" },
+      $set: {
+        status: "inactive",
+        duplicate_of: flag.product_a,
+        review_reason: "duplicate",
+      },
     });
   }
 
@@ -60,4 +114,4 @@ async function applyDuplicateResolution(flagId, action) {
   return { flag, action };
 }
 
-module.exports = { applyDuplicateResolution };
+module.exports = { applyDuplicateResolution, mergeProductFields };

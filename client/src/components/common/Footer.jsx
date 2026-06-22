@@ -37,6 +37,11 @@ export default function Footer() {
                   Cart
                 </Link>
               </li>
+              <li>
+                <Link to="/admin/login" className="transition hover:text-accent">
+                  Store admin login
+                </Link>
+              </li>
             </ul>
           </div>
 

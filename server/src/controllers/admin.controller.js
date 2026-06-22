@@ -20,6 +20,7 @@ const Category = require("../models/Category");
 const AdminLog = require("../models/AdminLog");
 const DuplicateFlag = require("../models/DuplicateFlag");
 const { applyDuplicateResolution } = require("../services/duplicateResolution.service");
+const { logDuplicateResolved } = require("../services/logger.service");
 const { success, error } = require("../utils/apiResponse");
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -177,6 +178,12 @@ async function resolveFlag(req, res, next) {
     const { action } = req.body;
 
     const { flag } = await applyDuplicateResolution(id, action);
+
+    await logDuplicateResolved({
+      flagId: flag._id,
+      action,
+      source: "dashboard",
+    });
 
     return success(res, {
       message: `Duplicate resolved: ${action}.`,

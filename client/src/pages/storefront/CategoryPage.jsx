@@ -20,7 +20,7 @@ export default function CategoryPage() {
     [slug, page]
   );
 
-  const { products, total, pages, loading } = useProducts(queryParams);
+  const { products, total, pages, loading, error, fetchProducts } = useProducts(queryParams);
 
   useEffect(() => {
     document.title = `${categoryName} — ${brand.shopName}`;
@@ -58,6 +58,19 @@ export default function CategoryPage() {
       </div>
 
       <div className="mt-8">
+        {error && (
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+            <button
+              type="button"
+              onClick={fetchProducts}
+              className="ml-3 font-bold underline"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         <ProductGrid
           products={products}
           loading={loading}

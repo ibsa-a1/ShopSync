@@ -88,9 +88,9 @@ export default function Navbar({ onCartClick }) {
           </button>
           <button
             type="button"
-            onClick={() => navigate('/admin')}
+            onClick={() => navigate('/admin/login')}
             className="hidden h-11 w-11 items-center justify-center rounded-2xl border border-border bg-white text-ink-muted shadow-sm transition hover:text-ink md:inline-flex"
-            aria-label="Admin"
+            aria-label="Admin login"
           >
             <LayoutDashboard className="h-5 w-5" />
           </button>
