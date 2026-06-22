@@ -17,12 +17,14 @@ const { body } = require("express-validator");
 const { login, refresh, logout, me } = require("../controllers/auth.controller");
 const authenticate = require("../middleware/auth.middleware");
 const validate = require("../middleware/validate.middleware");
+const { authLimiter } = require("../middleware/rateLimiter.middleware");
 
 const router = Router();
 
 // ── POST /api/auth/login ──────────────────────────────────────────────────────
 router.post(
   "/login",
+  authLimiter,
   [
     body("email")
       .isEmail()
@@ -40,7 +42,7 @@ router.post(
 
 // ── POST /api/auth/refresh ────────────────────────────────────────────────────
 // No body validation needed — token comes from the Authorization header
-router.post("/refresh", refresh);
+router.post("/refresh", authLimiter, refresh);
 
 // ── GET /api/auth/me ─────────────────────────────────────────────────────────
 router.get("/me", authenticate, me);

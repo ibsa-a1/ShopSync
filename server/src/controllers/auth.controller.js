@@ -18,10 +18,9 @@
 "use strict";
 
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
 
 const User = require("../models/User");
-const { generateToken } = require("../utils/generateToken");
+const { generateToken, verifyToken } = require("../utils/generateToken");
 const { success, error } = require("../utils/apiResponse");
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -95,7 +94,7 @@ async function refresh(req, res, next) {
 
     let decoded;
     try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET);
+      decoded = verifyToken(token);
     } catch {
       return error(res, "Invalid or expired token.", 401);
     }

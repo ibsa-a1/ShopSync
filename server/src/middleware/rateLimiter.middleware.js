@@ -51,4 +51,20 @@ const webhookLimiter = rateLimit({
   handler: limitHandler,
 });
 
-module.exports = { apiLimiter, webhookLimiter };
+// ── Auth-specific limiter ─────────────────────────────────────────────────────
+// Applied only to /api/auth/login and /api/auth/refresh.
+// Prevents brute-force attacks on admin credentials.
+const authLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000, // 5 minutes
+  max: 5,                   // 5 attempts per IP per window
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).json({
+      success: false,
+      message: "Too many login attempts. Please wait 5 minutes and try again.",
+    });
+  },
+});
+
+module.exports = { apiLimiter, webhookLimiter, authLimiter };

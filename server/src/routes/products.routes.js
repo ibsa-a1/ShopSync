@@ -70,6 +70,10 @@ router.get(
       .optional()
       .isIn(["", "duplicate", "image_failed", "category_unmatched", "multiple"])
       .withMessage("Invalid review_reason."),
+    query("status")
+      .optional()
+      .isIn(["live", "pending_review", "inactive"])
+      .withMessage("status must be live, pending_review, or inactive."),
   ],
   validate,
   optionalAuthenticate,
