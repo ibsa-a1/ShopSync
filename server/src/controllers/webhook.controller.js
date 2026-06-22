@@ -240,6 +240,13 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
 
   const productStatus =
     isDuplicate || categoryUnmatched || imageFailed ? "pending_review" : "live";
+  const reviewReasons = [
+    isDuplicate ? "duplicate" : null,
+    imageFailed ? "image_failed" : null,
+    categoryUnmatched ? "category_unmatched" : null,
+  ].filter(Boolean);
+  const reviewReason =
+    reviewReasons.length > 1 ? "multiple" : reviewReasons[0] || "";
 
   try {
     const product = await Product.create({
@@ -253,6 +260,8 @@ async function handlePost(post, eventType = "new", rawUpdate = post) {
       images: [imageUrl],
       image_hash: imageHash,
       status: productStatus,
+      source: "telegram",
+      review_reason: reviewReason,
       telegram_message_id: messageId,
       telegram_channel_id: channelId,
       telegram_post_url: buildTelegramPostUrl(post),

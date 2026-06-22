@@ -1,6 +1,7 @@
 import { Edit3, ExternalLink, Package, Trash2 } from 'lucide-react';
 import StatusBadge from '@/components/admin/StatusBadge.jsx';
 import { formatPrice } from '@/utils/formatPrice.js';
+import { REVIEW_REASON_LABELS } from '@/utils/constants.js';
 
 export default function ProductsTable({
   products = [],
@@ -28,14 +29,16 @@ export default function ProductsTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[720px] text-left text-sm">
+      <table className="w-full min-w-[860px] text-left text-sm">
         <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-400">
           <tr>
             <th className="px-4 py-3">Product</th>
             <th className="px-4 py-3">Category</th>
             <th className="px-4 py-3">Price</th>
             <th className="px-4 py-3">Status</th>
+            <th className="px-4 py-3">Review</th>
             <th className="px-4 py-3">Source</th>
+            <th className="px-4 py-3">Telegram</th>
             <th className="px-4 py-3 text-right">Actions</th>
           </tr>
         </thead>
@@ -62,6 +65,12 @@ export default function ProductsTable({
               </td>
               <td className="px-4 py-4">
                 <StatusBadge status={product.status} />
+              </td>
+              <td className="px-4 py-4 text-xs font-semibold text-slate-500">
+                {REVIEW_REASON_LABELS[product.review_reason] || '—'}
+              </td>
+              <td className="px-4 py-4 text-xs font-bold uppercase tracking-wide text-slate-400">
+                {product.source || 'telegram'}
               </td>
               <td className="px-4 py-4">
                 {product.telegram_post_url ? (

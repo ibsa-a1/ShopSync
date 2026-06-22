@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ShoppingBag, Trash2, Package, Send } from 'lucide-react';
 import { CartContext } from '@/context/cart.context.js';
 import { formatPrice } from '@/utils/formatPrice.js';
-import brand from '@/brand.config.js';
+import { buildContactHref, buildInquiryMessage } from '@/utils/inquiry.js';
 
 export default function CartPage() {
   const { items, removeItem, updateQty, total } = useContext(CartContext);
+  const contactHref = buildContactHref(items, total);
+  const inquiryMessage = buildInquiryMessage(items, total);
 
   return (
     <div className="shell-container py-10 animate-fade-in">
@@ -102,17 +104,25 @@ export default function CartPage() {
               <span className="font-bold text-slate-700">Total</span>
               <span className="text-2xl font-black text-slate-950">{formatPrice(total)}</span>
             </div>
-            <a
-              href={brand.contactLink}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent to-accent-dark px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-accent/20 transition-all duration-200 hover:shadow-lg hover:shadow-accent/30"
-            >
-              <Send className="h-4 w-4" />
-              Contact to Buy
-            </a>
+            {contactHref && (
+              <a
+                href={contactHref}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent to-accent-dark px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-accent/20 transition-all duration-200 hover:shadow-lg hover:shadow-accent/30"
+              >
+                <Send className="h-4 w-4" />
+                Contact to Buy
+              </a>
+            )}
+            <textarea
+              readOnly
+              value={inquiryMessage}
+              className="mt-3 h-28 w-full resize-none rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500 outline-none"
+              aria-label="Inquiry message"
+            />
             <p className="mt-3 text-center text-xs text-slate-400">
-              You&apos;ll be redirected to message us directly
+              Your inquiry message is ready to send or copy.
             </p>
           </aside>
         </div>

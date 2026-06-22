@@ -30,8 +30,8 @@ const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
 
 // ── Internal helper: send a plain text DM ────────────────────────────────────
 async function _send(text) {
-  if (!ADMIN_CHAT_ID) {
-    console.warn("[Notifier] ADMIN_CHAT_ID is not set — skipping DM.");
+  if (!bot || !ADMIN_CHAT_ID) {
+    console.warn("[Notifier] Bot or ADMIN_CHAT_ID not configured — skipping DM.");
     return;
   }
   try {
@@ -42,6 +42,13 @@ async function _send(text) {
     // Log but never throw — a notification failure must not break product flow
     console.error("[Notifier] Failed to send admin DM:", err.message);
   }
+}
+
+function _escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 // ── Internal helper: send a DM with inline keyboard buttons ──────────────────
@@ -83,15 +90,15 @@ function _formatPrice(price) {
  * @param {object} category - Mongoose Category document (populated)
  */
 async function notifyProductAdded(product, category) {
-  const categoryName = category?.name || "Uncategorized";
+  const categoryName = _escapeHtml(category?.name || "Uncategorized");
   const price = _formatPrice(product.price);
   const text =
     `✅ <b>Product Added</b>\n\n` +
-    `<b>Name:</b> ${product.name}\n` +
+    `<b>Name:</b> ${_escapeHtml(product.name)}\n` +
     `<b>Price:</b> ${price}\n` +
     `<b>Category:</b> ${categoryName}\n` +
     `<b>Status:</b> ${product.status}\n` +
-    `<b>Tags:</b> ${product.tags.map((t) => `#${t}`).join(" ") || "none"}`;
+    `<b>Tags:</b> ${product.tags.map((t) => `#${_escapeHtml(t)}`).join(" ") || "none"}`;
 
   await _send(text);
 }
@@ -106,12 +113,12 @@ async function notifyProductAdded(product, category) {
 async function notifyProductUpdated(product, changes = []) {
   const changeList =
     changes.length > 0
-      ? changes.map((c) => `  • ${c}`).join("\n")
+      ? changes.map((c) => `  • ${_escapeHtml(c)}`).join("\n")
       : "  • (fields updated)";
 
   const text =
     `✏️ <b>Product Updated</b>\n\n` +
-    `<b>Name:</b> ${product.name}\n` +
+    `<b>Name:</b> ${_escapeHtml(product.name)}\n` +
     `<b>Changes:</b>\n${changeList}`;
 
   await _send(text);
@@ -126,7 +133,7 @@ async function notifyProductUpdated(product, changes = []) {
 async function notifyProductDeleted(product) {
   const text =
     `🗑️ <b>Product Marked Inactive</b>\n\n` +
-    `<b>Name:</b> ${product.name}\n` +
+    `<b>Name:</b> ${_escapeHtml(product.name)}\n` +
     `<b>Reason:</b> Original Telegram post was deleted.`;
 
   await _send(text);
@@ -158,8 +165,8 @@ async function notifyDuplicate(
   const pct = Math.round(similarity * 100);
   const text =
     `⚠️ <b>Duplicate Detected</b>\n\n` +
-    `<b>New post:</b> ${newProduct.name} — ${_formatPrice(newProduct.price)}\n` +
-    `<b>Matches:</b> ${existingProduct.name} — ${_formatPrice(existingProduct.price)}\n` +
+    `<b>New post:</b> ${_escapeHtml(newProduct.name)} — ${_formatPrice(newProduct.price)}\n` +
+    `<b>Matches:</b> ${_escapeHtml(existingProduct.name)} — ${_formatPrice(existingProduct.price)}\n` +
     `<b>Match type:</b> ${matchType} | <b>Confidence:</b> ${pct}%\n\n` +
     `The new product is saved as <b>pending_review</b>.\n` +
     `Choose an action:`;
@@ -201,8 +208,8 @@ async function notifyParseError(errorMessage, rawCaption) {
 
   const text =
     `✗ <b>Parse Error</b>\n\n` +
-    `<b>Problem:</b> ${errorMessage}\n\n` +
-    `<b>Caption received:</b>\n<code>${preview}</code>\n\n` +
+    `<b>Problem:</b> ${_escapeHtml(errorMessage)}\n\n` +
+    `<b>Caption received:</b>\n<code>${_escapeHtml(preview)}</code>\n\n` +
     `<i>Check caption format: Name | Price | Description | #product #tags</i>`;
 
   await _send(text);
@@ -217,7 +224,7 @@ async function notifyParseError(errorMessage, rawCaption) {
 async function notifyImageFailed(productName) {
   const text =
     `🖼️ <b>Image Upload Failed</b>\n\n` +
-    `Product <b>${productName}</b> was saved with a placeholder image.\n` +
+    `Product <b>${_escapeHtml(productName)}</b> was saved with a placeholder image.\n` +
     `Please update the image manually from the admin dashboard.`;
 
   await _send(text);
@@ -233,7 +240,7 @@ async function notifyImageFailed(productName) {
 async function notifyUncategorized(product) {
   const text =
     `🏷️ <b>Category Unmatched</b>\n\n` +
-    `<b>Product:</b> ${product.name}\n` +
+    `<b>Product:</b> ${_escapeHtml(product.name)}\n` +
     `No category keywords matched this product.\n` +
     `It has been saved as <b>Uncategorized</b>.\n\n` +
     `<i>Tip: add keywords to a category from the admin dashboard to auto-classify future posts.</i>`;

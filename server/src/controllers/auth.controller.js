@@ -142,4 +142,23 @@ async function logout(req, res, next) {
   }
 }
 
-module.exports = { login, refresh, logout };
+async function me(req, res, next) {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return error(res, "User no longer exists.", 401);
+    }
+
+    return success(res, {
+      user: {
+        id: user._id,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { login, refresh, logout, me };

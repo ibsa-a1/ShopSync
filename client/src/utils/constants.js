@@ -19,3 +19,10 @@ export const LOG_ACTIONS = [
 ];
 
 export const DUPLICATE_ACTIONS = ['merge', 'keep_both', 'delete'];
+
+export const REVIEW_REASON_LABELS = {
+  duplicate: 'Duplicate',
+  image_failed: 'Image failed',
+  category_unmatched: 'Category unmatched',
+  multiple: 'Multiple reasons',
+};

@@ -32,19 +32,19 @@ async function applyDuplicateResolution(flagId, action) {
 
   if (action === "merge") {
     await Product.findByIdAndUpdate(flag.product_b, {
-      $set: { status: "inactive", duplicate_of: flag.product_a },
+      $set: { status: "inactive", duplicate_of: flag.product_a, review_reason: "duplicate" },
     });
     await Product.findByIdAndUpdate(flag.product_a, {
-      $set: { status: "live" },
+      $set: { status: "live", review_reason: "" },
     });
   } else if (action === "keep_both") {
     await Promise.all([
-      Product.findByIdAndUpdate(flag.product_a, { $set: { status: "live" } }),
-      Product.findByIdAndUpdate(flag.product_b, { $set: { status: "live" } }),
+      Product.findByIdAndUpdate(flag.product_a, { $set: { status: "live", review_reason: "" } }),
+      Product.findByIdAndUpdate(flag.product_b, { $set: { status: "live", review_reason: "" } }),
     ]);
   } else if (action === "delete") {
     await Product.findByIdAndUpdate(flag.product_b, {
-      $set: { status: "inactive", duplicate_of: flag.product_a },
+      $set: { status: "inactive", duplicate_of: flag.product_a, review_reason: "duplicate" },
     });
   }
 

@@ -117,6 +117,11 @@ router.post(
       .optional()
       .isIn(["live", "pending_review", "inactive"])
       .withMessage("status must be live, pending_review, or inactive."),
+    body("images").optional().isArray().withMessage("Images must be an array."),
+    body("review_reason")
+      .optional()
+      .isIn(["", "duplicate", "image_failed", "category_unmatched", "multiple"])
+      .withMessage("Invalid review reason."),
   ],
   validate,
   createProduct,
@@ -145,6 +150,11 @@ router.put(
       .optional()
       .isIn(["live", "pending_review", "inactive"])
       .withMessage("status must be live, pending_review, or inactive."),
+    body("images").optional().isArray().withMessage("Images must be an array."),
+    body("review_reason")
+      .optional()
+      .isIn(["", "duplicate", "image_failed", "category_unmatched", "multiple"])
+      .withMessage("Invalid review reason."),
   ],
   validate,
   updateProduct,

@@ -17,10 +17,10 @@ export function useAuth() {
         const { token, user: authUser } = data.data;
         contextLogin(token, authUser);
         return authUser;
-      } catch (err) {
-        const message = err.response?.data?.message || 'Login failed';
-        setError(message);
-        throw new Error(message);
+    } catch (err) {
+      const message = err.response?.data?.message || 'Login failed';
+      setError(message);
+      throw new Error(message, { cause: err });
       } finally {
         setLoading(false);
       }

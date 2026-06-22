@@ -196,7 +196,7 @@ async function getProductById(req, res, next) {
 // ─────────────────────────────────────────────────────────────────────────────
 async function createProduct(req, res, next) {
   try {
-    const { name, price, description, tags, category, images, status } =
+    const { name, price, description, tags, category, images, status, review_reason } =
       req.body;
 
     // Verify the category exists if provided
@@ -208,7 +208,7 @@ async function createProduct(req, res, next) {
     }
 
     // Unique telegram ids so manual admin products satisfy schema + index
-    const manualMessageId = -Math.floor(Date.now() / 1000);
+    const manualMessageId = -((Date.now() * 1000) + Math.floor(Math.random() * 1000));
 
     const product = await Product.create({
       name,
@@ -218,6 +218,8 @@ async function createProduct(req, res, next) {
       category: category || null,
       images: images || [],
       status: status || "live",
+      source: "manual",
+      review_reason: review_reason || "",
       category_auto: false,
       telegram_message_id: manualMessageId,
       telegram_channel_id: "admin-manual",
@@ -237,7 +239,7 @@ async function createProduct(req, res, next) {
 // ─────────────────────────────────────────────────────────────────────────────
 async function updateProduct(req, res, next) {
   try {
-    const { name, price, description, tags, category, images, status } =
+    const { name, price, description, tags, category, images, status, review_reason, admin_notes } =
       req.body;
 
     // Build the update object from only the provided fields
@@ -248,6 +250,8 @@ async function updateProduct(req, res, next) {
     if (tags !== undefined) updates.tags = tags;
     if (images !== undefined) updates.images = images;
     if (status !== undefined) updates.status = status;
+    if (review_reason !== undefined) updates.review_reason = review_reason;
+    if (admin_notes !== undefined) updates.admin_notes = admin_notes;
 
     if (category !== undefined) {
       if (category === null || category === "") {

@@ -2,10 +2,11 @@ import { Link } from 'react-router-dom';
 import { Minus, Package, Plus, Send, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useCart } from '@/hooks/useCart.js';
 import { formatPrice } from '@/utils/formatPrice.js';
-import brand from '@/brand.config.js';
+import { buildContactHref } from '@/utils/inquiry.js';
 
 export default function CartDrawer({ isOpen, onClose }) {
   const { items, removeItem, updateQty, total } = useCart();
+  const contactHref = buildContactHref(items, total);
 
   return (
     <>
@@ -108,9 +109,9 @@ export default function CartDrawer({ isOpen, onClose }) {
               <span className="font-semibold text-slate-500">Subtotal</span>
               <span className="text-xl font-black text-ink">{formatPrice(total)}</span>
             </div>
-            {brand.contactLink && (
+            {contactHref && (
               <a
-                href={brand.contactLink}
+                href={contactHref}
                 target="_blank"
                 rel="noreferrer"
                 className="btn-accent mt-4 w-full"

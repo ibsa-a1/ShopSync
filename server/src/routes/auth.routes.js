@@ -14,7 +14,7 @@
 const { Router } = require("express");
 const { body } = require("express-validator");
 
-const { login, refresh, logout } = require("../controllers/auth.controller");
+const { login, refresh, logout, me } = require("../controllers/auth.controller");
 const authenticate = require("../middleware/auth.middleware");
 const validate = require("../middleware/validate.middleware");
 
@@ -41,6 +41,9 @@ router.post(
 // ── POST /api/auth/refresh ────────────────────────────────────────────────────
 // No body validation needed — token comes from the Authorization header
 router.post("/refresh", refresh);
+
+// ── GET /api/auth/me ─────────────────────────────────────────────────────────
+router.get("/me", authenticate, me);
 
 // ── POST /api/auth/logout ─────────────────────────────────────────────────────
 // Requires a valid JWT — confirms the caller is authenticated before logging out

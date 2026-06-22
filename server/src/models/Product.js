@@ -80,6 +80,18 @@ const productSchema = new Schema(
       ref: "Product",
       default: null,
     },
+    source: {
+      type: String,
+      enum: ["telegram", "manual"],
+      default: "telegram",
+      index: true,
+    },
+    review_reason: {
+      type: String,
+      enum: ["", "duplicate", "image_failed", "category_unmatched", "multiple"],
+      default: "",
+      index: true,
+    },
     admin_notes: {
       type: String,
       default: "",

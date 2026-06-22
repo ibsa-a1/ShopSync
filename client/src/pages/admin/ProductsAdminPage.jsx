@@ -7,13 +7,14 @@ import Modal from '@/components/common/Modal.jsx';
 import { useProducts } from '@/hooks/useProducts.js';
 import { useToast } from '@/hooks/useToast.jsx';
 import { deleteProduct } from '@/services/products.api.js';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 
 export default function ProductsAdminPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [editProduct, setEditProduct] = useState(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const { showToast } = useToast();
@@ -32,7 +33,7 @@ export default function ProductsAdminPage() {
 
   const handleSave = () => {
     fetchProducts();
-    showToast('Product updated successfully');
+    showToast('Product saved successfully');
   };
 
   const handleDelete = async () => {
@@ -56,6 +57,12 @@ export default function ProductsAdminPage() {
         eyebrow="Catalog"
         title="Products"
         description="Manage all synced and manual products."
+        actions={
+          <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary">
+            <Plus className="h-4 w-4" />
+            Add product
+          </button>
+        }
       />
 
       <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200/60 bg-white shadow-sm">
@@ -123,6 +130,13 @@ export default function ProductsAdminPage() {
         product={editProduct}
         isOpen={Boolean(editProduct)}
         onClose={() => setEditProduct(null)}
+        onSave={handleSave}
+      />
+
+      <ProductEditModal
+        product={null}
+        isOpen={createOpen}
+        onClose={() => setCreateOpen(false)}
         onSave={handleSave}
       />
 
