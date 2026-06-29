@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, LockKeyhole, LogIn } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, LockKeyhole, LogIn } from 'lucide-react';
 import brand from '@/brand.config.js';
 import { useAuth } from '@/hooks/useAuth.js';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState('');
   const { login, loading, error } = useAuth();
   const navigate = useNavigate();
@@ -84,15 +85,25 @@ export default function LoginPage() {
                 <label htmlFor="password" className="text-sm font-semibold text-ink">
                   Password
                 </label>
-                <input
-                  id="password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="input-field mt-1.5"
-                  placeholder="••••••"
-                />
+                <div className="relative mt-1.5">
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="input-field w-full"
+                    placeholder="••••••"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  </button>
+                </div>
               </div>
               <button type="submit" disabled={loading} className="btn-primary w-full">
                 <LogIn className="h-4 w-4" />

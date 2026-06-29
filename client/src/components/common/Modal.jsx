@@ -35,7 +35,7 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md' })
         aria-label="Close modal"
       />
       <div
-        className={`relative w-full ${SIZE_CLASSES[size] || SIZE_CLASSES.md} animate-slide-up rounded-2xl bg-white shadow-2xl`}
+        className={`relative flex flex-col max-h-[90vh] w-full ${SIZE_CLASSES[size] || SIZE_CLASSES.md} animate-slide-up rounded-2xl bg-white shadow-2xl`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
@@ -53,7 +53,7 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md' })
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="px-6 py-5">{children}</div>
+        <div className="px-6 py-5 overflow-y-auto">{children}</div>
       </div>
     </div>
   );
