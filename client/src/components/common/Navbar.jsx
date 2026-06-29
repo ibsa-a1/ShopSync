@@ -131,6 +131,14 @@ export default function Navbar({ onCartClick }) {
                 {item.label}
               </Link>
             ))}
+            <Link
+              to="/admin/login"
+              className="mt-2 flex items-center gap-2 rounded-xl border-t border-border px-4 pt-4 pb-3 text-sm font-semibold text-ink-muted hover:bg-slate-50 hover:text-ink"
+              onClick={() => setMenuOpen(false)}
+            >
+              <LayoutDashboard className="h-4 w-4" />
+              Admin Login
+            </Link>
           </nav>
         </div>
       )}
